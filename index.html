@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Paper Peaks</title>
+    <title>PaperPeaks</title>
     <style>
       body {
         margin: 0;
@@ -26,7 +26,9 @@
         inset: 8px 3vw auto;
         display: flex;
         align-items: center;
-        gap: 18px;
+        gap: clamp(4px, 2vw, 18px);
+        font-size: clamp(13px, 1.3vw, 18px);
+        font-variant-numeric: tabular-nums;
         pointer-events: none;
         text-shadow: 0 1px 2px #fff3da;
       }
@@ -42,30 +44,44 @@
       button:hover {
         color: #a12818;
       }
+      button:disabled { color: #53606a; cursor: default; }
+      section.end { max-height: 94dvh; overflow: auto; }
       button:active {
         opacity: 0.65;
+      }
+      #pause {
+        margin-left: auto;
       }
       #reset {
         width: 44px;
         font: 30px Arial;
-        margin-left: auto;
+      }
+      #pause[hidden] + #reset { margin-left: auto; }
+      button:focus-visible { outline: 3px solid #153752; }
+      #course { font-weight: 800; }
+      #call, #hint { background: #fff9ec; padding: 3px 7px; }
+      #call:empty { display: none; }
+      @media (max-width: 520px) {
+        #meters { display: none; }
+        header { inset: 0 1vw auto; }
       }
       section {
         position: absolute;
         text-align: center;
-        bottom: 3vh;
+        bottom: 2vh;
         left: 50%;
         transform: translateX(-50%);
         width: max-content;
         max-width: 96vw;
       }
-      #go {
+      #go, #replay {
         background: #b93720;
         color: white;
         padding: 10px 24px;
         border-radius: 2px;
       }
-      #go:hover {
+      #replay { background: #153752; }
+      #go:hover, #replay:hover {
         background: #8c2417;
       }
       #hint {
@@ -99,6 +115,8 @@
         text-shadow: 0 1px 5px white;
       }
       @media (max-height: 500px) {
+        #hint { display: none; }
+        section.end { padding: 10px; }
         section:not(.end):not([hidden]) {
           display: flex;
           align-items: center;
@@ -112,17 +130,20 @@
   </head>
   <body>
     <main>
-      <canvas aria-label="Ski between the flags and avoid the trees."></canvas>
+      <canvas width="960" height="540" aria-label="Ski between the flags and avoid the trees."></canvas>
       <header>
-        <span><span id="score">0/20</span> gates</span><span id="meters">0 m</span
-        ><button id="reset" title="Restart (R)" aria-label="Restart">↻</button>
+        <button id="course" title="Choose slope"></button>
+        <span id="score"></span><span id="meters">0 m</span>
+        <button id="pause" title="Pause (P)" hidden>Pause</button>
+        <button id="reset" title="Restart (R)" aria-label="Restart">↻</button>
       </header>
       <div id="call"></div>
       <section aria-live="polite">
         <h2></h2>
         <p id="goal"></p>
         <button id="go">Start run</button>
-        <p id="hint">Steer with ← → or drag across the slope.</p>
+        <button id="replay" hidden>Replay</button>
+        <p id="hint">Steer with ← → or drag.</p>
       </section>
     </main>
     <script>
@@ -136,8 +157,8 @@
         bg = document.createElement('canvas');
       let W,
         H,
-        L,
-        B,
+        focal,
+        camera,
         D,
         grain,
         time = 0,
@@ -210,8 +231,8 @@
         W = innerWidth;
         H = innerHeight;
         D = Math.min(2, devicePixelRatio);
-        L = Math.min(W * 0.52, H * 0.89);
-        B = H * (H < 490 ? 0.75 : 0.76);
+        focal = clamp(W * 1.08, H * 0.72, H * 0.94);
+        camera = focal * 4.7 / (H * 0.405);
         canvas.width = bg.width = W * D;
         canvas.height = bg.height = H * D;
         c.scale(D, D);
@@ -243,7 +264,15 @@
           H * 0.4,
         );
         poly('#d8e9ee', 0, H * 0.31, W * 0.29, H * 0.34, W * 0.68, H * 0.323, W, H * 0.29, W, H, 0, H);
-        poly('#fff9ec', 0, H * 0.37, W * 0.49, H * 0.338, W * 0.83, H * 0.35, W, H * 0.32, W, H, 0, H);
+        for (const side of [-1, 1]) {
+          c.save();
+          c.translate(W / 2, 0);
+          c.scale(side * W, H);
+          poly('#94b2c4', 0.5, 0.265, 0.24, 0.292, -0.035, 0.352, 0.5, 0.38);
+          poly('#668c9f', 0.5, 0.308, 0.26, 0.32, 0.07, 0.359, 0.5, 0.39);
+          c.restore();
+        }
+        poly('#fff9ec', 0, H * 0.34, W * 0.49, H * 0.363, W, H * 0.33, W, H, 0, H);
         bg.getContext('2d').drawImage(canvas, 0, 0);
         const tile = document.createElement('canvas');
         tile.width = tile.height = 220;
@@ -253,49 +282,74 @@
           im.data[i] = 26;
           im.data[i + 1] = 42;
           im.data[i + 2] = 72;
-          im.data[i + 3] = Math.random() * 23;
+          im.data[i + 3] = Math.random() * 15;
         }
         t.putImageData(im, 0, 0);
         grain = c.createPattern(tile, 'repeat');
       }
-      const gates = [
-        0, 0.41, -0.26, -0.46, 0.17, 0.48, -0.31, 0.24, -0.47, 0.07, 0.45, -0.22, 0.37, -0.34, -0.48,
-        0.2, -0.44, 0.36, -0.24, 0,
+      const slopes = [
+        { name: 'Sun Bowl', need: 6, half: 2.45, speed: 14, gap: [30],
+          line: [0, 3, 5, 1, -3, -5, -2, 2, 4, 0] },
+        { name: 'Pine Run', need: 10, half: 2.1, speed: 16, gap: [26, 22, 32, 24],
+          line: [0, -4, -5, 2, 5, 2, -4, -2, 4, 5, -2, -5, 1, 0] },
+        { name: 'Knife Edge', need: 16, half: 1.8, speed: 18, gap: [23, 21, 28, 19, 26],
+          line: [0, 4, -2, -5, 2, 5, 0, -5, 2, 5, -2, -5, 1, 5, -2, -5, 1, 5, -2, 0] },
       ];
-      gates.forEach((a, i) => {
-        const d = 12 + i * 24;
-        course.push({ type: 'gate', a, d, i });
-        if (i > 0) course.push({ type: 'tree', a: a > 0 ? a - 0.54 : a + 0.54, d: d - 4, size: 0.87 });
-      });
-      for (let d = -15; d < 560; d += 3.8) {
-        for (let side of [-1, 1]) {
-          course.push({
-            type: 'tree',
-            a: side * (0.91 + rand() * 0.41),
-            d: d + rand() * 3,
-            size: 0.69 + rand() * 0.64,
-          });
-          course.push({
-            type: 'tree',
-            a: side * (1.34 + rand() * 2.9),
-            d: d + rand() * 4,
-            size: 0.85 + rand() * 0.82,
-          });
+      let level = 0, slope, finish, unlocked = 0, speed, action;
+      const best = [0, 0, 0];
+      try {
+        slopes.forEach((s, i) => {
+          best[i] = clamp(Number(localStorage.getItem('paperpeaks.' + i)) || 0, 0, s.line.length);
+          if (best[i] >= s.need) unlocked = Math.min(i + 1, slopes.length - 1);
+        });
+      } catch {}
+      function buildCourse() {
+        course.length = 0;
+        seed = 123 + level;
+        slope = slopes[level];
+        let d = 14;
+        slope.line.forEach((a, i) => {
+          if (i) d += slope.gap[(i - 1) % slope.gap.length];
+          course.push({ type: 'gate', a, d, i });
+          if (level && i && a) {
+            course.push({ type: 'tree', a: a - Math.sign(a) * (level === 1 ? 5.8 : 4.8),
+              d: d + 2, size: 0.72 });
+          }
+        });
+        finish = d + 14;
+        course.push({ type: 'finish', d: finish, a: 0 });
+        for (let d = -10; d < finish + 150; d += 4) {
+          for (let side of [-1, 1]) {
+            const edge = 9.8 - level * 0.8 + Math.sin(d / 28) * 0.7;
+            course.push({ type: 'tree', a: side * (edge + rand() * 4),
+              d: d + rand() * 3, size: 0.7 + rand() * 0.65 });
+            course.push({ type: 'tree', a: side * (14 + rand() * 24),
+              d: d + rand() * 4, size: 0.9 + rand() * 0.95 });
+          }
+          for (let i = 0; i < 6; i++)
+            course.push({ type: 'snow', a: rand() * 28 - 14, d: d + rand() * 4, size: rand() });
         }
-        for (let i = 0; i < 5; i++)
-          course.push({ type: 'snow', a: rand() * 3 - 1.5, d: d + rand() * 4, size: rand() });
+        course.sort((a, b) => b.d - a.d);
       }
-      course.sort((a, b) => b.d - a.d);
       function project(a, d) {
-        // Project the slope from a chase camera 14 metres behind the skier.
-        const depth = 14 / (14 + d - z);
-        const horizon = H * 0.34;
-        return [W / 2 + (a - x * 0.76) * L * depth, horizon + (B - horizon) * depth, depth];
+        // Use the same pixels per metre for the ground, skier and course markers.
+        const scale = focal / (camera + d - z);
+        return [W / 2 + (a - x * 0.9) * scale, H * 0.334 + 4.7 * scale, scale];
+      }
+      function shadow(o, height, radius) {
+        const points = [];
+        const shape = o.type === 'tree' ? [[-radius, 0], [-height * 0.4, -height * 0.04],
+          [-height * 1.18, -height * 0.53], [-height * 0.52, -height * 0.39],
+          [radius, -radius * 0.3]] : [[-radius, 0], [-2.1, -0.93], [-1.94, -0.93], [radius, 0]];
+        for (const [dx, dz] of shape) {
+          const [sx, sy] = project(o.a + dx, o.d + dz);
+          points.push(sx, sy);
+        }
+        poly('#557da644', ...points);
       }
       function tree(s) {
         c.save();
         c.scale(s, s);
-        poly('#6489ad42', -12, 3, -178, 47, -113, 23, -134, 23, -5, -5, 12, 2);
         poly('#503f39', -5, 0, -4, -38, 5, -38, 5, 0);
         for (let j = 0; j < 3; j++) {
           c.save();
@@ -310,15 +364,13 @@
         c.restore();
       }
       function gate(o, q) {
-        const r = L * 0.222 * q,
-          s = Math.min(H / 720, W / 460) * q;
+        const r = slope.half * q, s = q / 54;
         const col = o.i % 2 ? '#1568aa' : '#df3924';
         line(col + '65', 3 * s, -r, 0, r, 0);
         for (let side of [-1, 1]) {
           c.save();
           c.translate(side * r, 0);
           c.scale(s, s);
-          poly('#7895ad55', -3, 0, -80, 23, -69, 23, 3, 0);
           c.scale(side, 1);
           line('#182f45', 4, 0, 0, 0, -95);
           line(col, 4, 0, -15, 0, -42);
@@ -329,12 +381,12 @@
       }
       function skier() {
         const [X, Y] = project(x, z),
-          s = Math.min(H / 690, W / 440);
+          s = focal / camera / 66;
         c.save();
         c.translate(X, Y);
         c.scale(s, s);
         poly('#607da24f', 16, -3, -58, 34, -98, 32, -116, 24, -103, 15, -52, 7, -16, 1);
-        c.rotate(v * 0.12);
+        c.rotate(v * 0.045);
         for (let a of [-1, 1]) {
           line('#182b42', 8, 9 * a, -25, 14 * a, 23);
           line('#d53220', 6, 13 * a, 12, 14 * a, 23);
@@ -347,7 +399,7 @@
         poly('#a42519', -15, -24, -20, -56, 0, -68, 19, -58, 16, -24);
         poly('#ee4623', -8, -29, -14, -60, 2, -69, 20, -58, 16, -26);
         poly('#fff7d9', -17, -49, 17, -52, 17, -45, -16, -42);
-        let f = 5 * Math.sin(time * 8);
+        let f = reduced.matches ? 0 : 5 * Math.sin(time * 8);
         poly(
           '#b82418',
           -5,
@@ -377,100 +429,219 @@
         dot('#fff8e4', 2, -102, 6);
         c.restore();
       }
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
       function draw() {
         c.drawImage(bg, 0, 0, W, H);
-        for (let side of [-1, 1]) {
+        for (const side of [-1, 1]) {
+          const bank = [];
+          for (let d = Math.floor((z + 104) / 2) * 2; d > z - camera * 0.54; d -= 2) {
+            const edge = 8.7 - level * 0.65 + Math.sin(d / 28) + 0.35 * Math.cos(d * 0.38);
+            const [sx, sy] = project(side * edge, d);
+            bank.push(sx, sy);
+          }
+          const outside = side < 0 ? -W : W * 2;
+          poly('#dbe8ed', ...bank, outside, H * 2, outside, bank[1]);
+        }
+        const visible = course.filter(o => o.d - z < 140 && o.d - z > -camera * 0.75);
+        for (const o of visible) {
+          if (o.d < z - camera * 0.37) continue;
+          if (o.type === 'tree') shadow(o, 5 * o.size, 0.45);
+          if (o.type === 'gate') {
+            for (const side of [-1, 1]) shadow({a: o.a + side * slope.half, d: o.d}, 1.75, 0.07);
+          }
+          if (o.type === 'finish') {
+            const [X, Y, q] = project(0, finish);
+            for (let i = -16; i < 16; i++) {
+              c.fillStyle = '#24445a';
+              c.fillRect(X + i * q / 2, Y + (i & 1) * q / 5, q / 2, q / 5);
+            }
+          }
+        }
+        for (const side of [-1, 1]) {
           const points = [];
-          for (let a of tracks) {
-            if (a.z < z - 7) continue;
-            let [X, Y] = project(a.x + (side * Math.min(H / 690, W / 440) * 12) / L, a.z);
+          for (const a of tracks) {
+            if (a.z < z - camera * 0.55) continue;
+            const [X, Y] = project(a.x + side * 0.17, a.z);
             points.push(X, Y);
           }
-          line('#bdd0db', 4, ...points);
-          line('#e0ecf0', 2, ...points);
+          line('#bdd0db', H / 155, ...points);
+          line('#e0ecf0', H / 310, ...points);
         }
         let drewSkier = false;
-        for (let o of course) {
+        for (const o of visible) {
           if (!drewSkier && o.d < z) {
             skier();
             drewSkier = true;
           }
-          if (o.d - z >= 118 || o.d - z < -7) continue;
-          let [X, Y, q] = project(o.a, o.d);
-          if (X < -L * q * 0.6 || X > W + L * q * 0.6) continue;
+          const [X, Y, q] = project(o.a, o.d);
+          if (X < -4 * q || X > W + 4 * q) continue;
           c.save();
           c.translate(X, Y);
-          c.globalAlpha = clamp((118 - o.d + z) / 44, 0, 1);
+          c.globalAlpha = clamp((140 - o.d + z) / 55, 0, 1);
           if (o.type === 'gate') gate(o, q);
-          else if (o.type === 'tree') tree(q * Math.min(H / 485, W / 330) * o.size);
-          else {
-            c.scale(q, q);
-            poly('#94b2c338', 0, 0, o.a * 30 * o.size, 17 * o.size, 5, 0);
+          if (o.type === 'tree') {
+            // Fade passing branches before they cover the chase camera.
+            c.globalAlpha *= clamp(1 + (o.d - z) / 3, 0, 1);
+            tree(q * o.size / 32);
+          }
+          if (o.type === 'snow') {
+            c.scale(q * o.size, q * o.size);
+            poly('#94b2c338', 0, 0, 0.23, -0.07, 0.65, 0, 0.38, 0.04);
           }
           c.restore();
         }
         if (!drewSkier) skier();
+        if (!reduced.matches && Math.abs(v) > 2) {
+          for (let i = 0; i < 32; i++) {
+            const age = (time * 2.8 + i * 0.618) % 1;
+            const [sx, sy, q] = project(x - v * age * 0.32, z - age * 2.6);
+            const size = (1 - age) * Math.abs(v) * q * 0.014;
+            dot(i % 3 ? '#ffffffdd' : '#c8dfefbf', sx + Math.sin(i) * age * q,
+              sy - Math.abs(Math.cos(i)) * age * q, size);
+          }
+        }
         c.fillStyle = grain;
         c.fillRect(0, 0, W, H);
       }
-      function start() {
-        x = v = z = score = notice = 0;
+      const pause = $('#pause'), replay = $('#replay'), selector = $('#course');
+      function updateScore() {
+        $('#score').textContent = score + '/' + slope.line.length + ' gates';
+      }
+      function release() {
+        keys.clear();
         target = null;
-        tracks.length = 0;
-        for (let d = -28; d <= 0; d++) tracks.push({ x: -0.00048 * d * d, z: d });
-        call.textContent = '';
-        $('#meters').textContent = '0 m';
-        $('#score').textContent = '0/20';
-        panel.hidden = true;
+      }
+      function run() {
         mode = 'run';
+        panel.hidden = true;
+        pause.hidden = false;
         document.activeElement.blur();
       }
-      function end(win) {
-        mode = 'end';
+      function start() {
+        x = v = z = score = notice = 0;
+        speed = 10;
+        release();
+        tracks.length = 0;
+        for (let d = -10; d <= 0; d++) tracks.push({ x: -0.035 * d * d, z: d });
+        call.textContent = '';
+        $('#meters').textContent = '0 m';
+        updateScore();
+        run();
+      }
+      function ready(index) {
+        level = index;
+        buildCourse();
+        start();
+        mode = 'ready';
+        selector.textContent = (level + 1) + '. ' + slope.name + ' ▾';
+        panel.className = '';
+        panel.hidden = false;
+        pause.hidden = replay.hidden = true;
+        $('h2').textContent = $('#goal').textContent = '';
+        go.textContent = 'Start run';
+        $('#hint').textContent = 'Clear ' + slope.need + ' gates. Steer with ← → or drag.';
+        action = start;
+        draw();
+      }
+      function show(title, info, label, next, retry = false) {
+        release();
+        pause.hidden = true;
         panel.className = 'end';
         panel.hidden = false;
-        $('h2').textContent = win ? (score === 20 ? 'Perfect run!' : 'Finish line!') : 'You hit a tree!';
-        $('#goal').textContent = score + ' of 20 gates cleared in ' + Math.floor(z) + ' m.';
-        go.textContent = 'Ski again';
+        $('h2').textContent = title;
+        $('#goal').textContent = info;
+        go.textContent = label;
+        replay.hidden = !retry;
         call.textContent = '';
+        action = next;
+        go.focus({preventScroll: true});
+      }
+      function end(finished) {
+        mode = 'end';
+        const cleared = finished && score >= slope.need;
+        if (finished && score > best[level]) {
+          best[level] = score;
+          try { localStorage.setItem('paperpeaks.' + level, score); } catch {}
+        }
+        const last = level === slopes.length - 1;
+        if (cleared && !last) unlocked = Math.max(unlocked, level + 1);
+        const title = !finished ? 'You hit a tree' : !cleared ? 'You need ' + slope.need + ' gates'
+          : last ? 'All slopes cleared!' : slope.name + ' cleared';
+        const result = score + ' of ' + slope.line.length + ' gates' +
+          (best[level] ? ' · Best ' + best[level] : '');
+        if (!cleared) show(title, result, 'Try again', start);
+        else show(title, result, last ? 'Back to Sun Bowl' : 'Next: ' + slopes[level + 1].name,
+          () => ready(last ? 0 : level + 1), true);
+      }
+      function togglePause() {
+        if (mode === 'run') {
+          mode = 'paused';
+          show('Paused', 'Clear ' + slope.need + ' gates to finish ' + slope.name + '.', 'Resume', run);
+        } else if (mode === 'paused') run();
       }
       function step(dt) {
         if (mode !== 'run') return;
-        let dir =
-          Number(keys.has('ArrowRight') || keys.has('d')) -
+        time += dt;
+        let dir = Number(keys.has('ArrowRight') || keys.has('d')) -
           Number(keys.has('ArrowLeft') || keys.has('a'));
-        if (target !== null) dir = clamp((target - x) * 8, -1, 1);
-        v += (dir * 1.17 - v) * (1 - Math.exp(-14 * dt));
-        x = clamp(x + v * dt, -0.84, 0.84);
+        if (target !== null) dir = clamp((target - x) * 0.95 - v * 0.05, -1, 1);
+        v += (dir * 9.5 - v) * (1 - Math.exp(-11 * dt));
+        x = clamp(x + v * dt, -7.6, 7.6);
+        if (Math.abs(x) === 7.6) v = 0;
         const last = z;
-        z += (13 + z * 0.016) * dt;
+        speed += (slope.speed + 3 * z / finish - Math.abs(v) * 0.24 - speed) * dt;
+        z += speed * dt;
         tracks.push({ x, z });
-        while (tracks[0].z < z - 29) tracks.shift();
-        $('#meters').textContent = Math.floor(z) + ' m';
+        while (tracks[0].z < z - 10) tracks.shift();
+        $('#meters').textContent = Math.min(Math.floor(z), finish) + ' m';
         if (time > notice) call.textContent = '';
-        for (let o of course) {
+        for (const o of course) {
           if (o.d > z || o.d <= last) continue;
-          let diff = Math.abs(x - o.a);
-          if (o.type === 'tree' && diff < 0.076) return end(false);
+          const diff = Math.abs(x - o.a);
+          if (o.type === 'tree' && diff < 0.52) return end(false);
           if (o.type === 'gate') {
-            if (diff <= 0.222) score++;
-            call.textContent = diff <= 0.222 ? '+1 gate' : 'Missed gate';
+            if (diff <= slope.half) score++;
+            call.textContent = diff <= slope.half ? '' : 'Missed gate';
             notice = time + 0.55;
-            $('#score').textContent = score + '/20';
-            if (o.i === 19) return end(true);
+            updateScore();
           }
+          if (o.type === 'finish') return end(true);
         }
       }
-      go.onclick = $('#reset').onclick = start;
+      go.onclick = () => action();
+      replay.onclick = $('#reset').onclick = start;
+      pause.onclick = togglePause;
+      selector.onclick = () => {
+        if (mode === 'choose') return action();
+        const previous = mode;
+        const restore = { title: $('h2').textContent, info: $('#goal').textContent,
+          label: go.textContent, next: action, retry: !replay.hidden };
+        mode = 'choose';
+        show('Slopes', '', 'Back', () => {
+          if (previous === 'run') return run();
+          if (previous === 'ready') return ready(level);
+          mode = previous;
+          show(restore.title, restore.info, restore.label, restore.next, restore.retry);
+        });
+        slopes.forEach((s, i) => {
+          const btn = document.createElement('button');
+          btn.style.display = 'block';
+          btn.style.margin = 'auto';
+          btn.disabled = i > unlocked;
+          btn.textContent = s.name + (btn.disabled ? ' (locked)' : ' · ' + (best[i] || 0) + '/' + s.line.length);
+          btn.onclick = () => ready(i);
+          $('#goal').append(btn);
+        });
+      };
       window.addEventListener('keydown', (e) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
-        let k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-        if (
-          k === 'r' ||
-          ((k === ' ' || k === 'Enter') && mode !== 'run' && e.target.tagName !== 'BUTTON')
-        ) {
+        const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        if (k === 'Escape' || k === 'p') {
+          if (!e.repeat) mode === 'choose' ? action() : togglePause();
+        } else if (k === 'r' || ((k === ' ' || k === 'Enter') &&
+          mode !== 'run' && e.target.tagName !== 'BUTTON')) {
           e.preventDefault();
-          if (!e.repeat) start();
+          if (!e.repeat) k === 'r' ? start() : action();
         } else if (['ArrowLeft', 'ArrowRight', 'a', 'd'].includes(k)) {
           e.preventDefault();
           if (mode === 'ready') start();
@@ -478,40 +649,42 @@
           keys.add(k);
         }
       });
-      window.addEventListener('keyup', (e) =>
-        keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key),
-      );
+      window.addEventListener('keyup', e =>
+        keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
       window.addEventListener('blur', () => {
-        keys.clear();
-        target = null;
+        release();
+        if (mode === 'run') togglePause();
       });
-      function steer(e) {
-        target = clamp((e.clientX - W / 2) / L, -0.84, 0.84);
-      }
-      canvas.onpointerdown = (e) => {
-        if (mode === 'end') return;
+      let origin;
+      canvas.onpointerdown = e => {
         if (mode === 'ready') start();
+        if (mode !== 'run') return;
         canvas.setPointerCapture(e.pointerId);
-        steer(e);
+        origin = e.clientX;
+        target = x;
       };
-      canvas.onpointermove = (e) => {
-        if (canvas.hasPointerCapture(e.pointerId)) steer(e);
+      canvas.onpointermove = e => {
+        if (target === null || !canvas.hasPointerCapture(e.pointerId)) return;
+        target = clamp(target + (e.clientX - origin) * 19 / Math.min(W, H * 1.4), -7.6, 7.6);
+        origin = e.clientX;
       };
       canvas.onlostpointercapture = () => (target = null);
-      window.onresize = resize;
+      window.onresize = () => { resize(); draw(); };
       let prev = 0;
       function frame(t) {
-        let dt = Math.min(0.05, (t - prev) / 1000);
+        let dt = Math.min(0.06, (t - prev) / 1000);
         prev = t;
-        time += dt;
-        step(dt);
-        draw();
+        if (mode === 'run') {
+          while (dt > 0) {
+            step(Math.min(dt, 1 / 120));
+            dt -= 1 / 120;
+          }
+          draw();
+        }
         requestAnimationFrame(frame);
       }
       resize();
-      start();
-      mode = 'ready';
-      panel.hidden = false;
+      ready(0);
       requestAnimationFrame(frame);
     </script>
   </body>
