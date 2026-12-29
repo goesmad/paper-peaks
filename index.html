@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Paper Peaks</title>
+    <style>
+      body {
+        margin: 0;
+        color: #153752;
+        font:
+          600 clamp(14px, 1.3vw, 19px) system-ui,
+          sans-serif;
+        overflow: hidden;
+        background: #ffe4bf;
+        user-select: none;
+        touch-action: none;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100dvh;
+      }
+      header {
+        position: absolute;
+        inset: 8px 3vw auto;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        pointer-events: none;
+        text-shadow: 0 1px 2px #fff3da;
+      }
+      button {
+        pointer-events: auto;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: none;
+        background: none;
+        min-height: 44px;
+      }
+      button:hover {
+        color: #a12818;
+      }
+      button:active {
+        opacity: 0.65;
+      }
+      #reset {
+        width: 44px;
+        font: 30px Arial;
+        margin-left: auto;
+      }
+      section {
+        position: absolute;
+        text-align: center;
+        bottom: 3vh;
+        left: 50%;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: 96vw;
+      }
+      #go {
+        background: #b93720;
+        color: white;
+        padding: 10px 24px;
+        border-radius: 2px;
+      }
+      #go:hover {
+        background: #8c2417;
+      }
+      #hint {
+        margin: 8px 0 0;
+        text-shadow: 0 1px 3px #fff;
+      }
+      #goal {
+        margin: 0 0 12px;
+      }
+      h2 {
+        font-size: clamp(24px, 4vw, 48px);
+        margin: 0 0 8px;
+      }
+      h2:empty,
+      #goal:empty,
+      section.end #hint {
+        display: none;
+      }
+      section.end {
+        bottom: 50%;
+        transform: translate(-50%, 50%);
+        padding: 22px;
+        background: #fff9ebed;
+        box-sizing: border-box;
+      }
+      #call {
+        position: absolute;
+        top: 11%;
+        left: 50%;
+        transform: translateX(-50%);
+        text-shadow: 0 1px 5px white;
+      }
+      @media (max-height: 500px) {
+        section:not(.end):not([hidden]) {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+        #hint {
+          margin: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas aria-label="Ski between the flags and avoid the trees."></canvas>
+      <header>
+        <span><span id="score">0/20</span> gates</span><span id="meters">0 m</span
+        ><button id="reset" title="Restart (R)" aria-label="Restart">↻</button>
+      </header>
+      <div id="call"></div>
+      <section aria-live="polite">
+        <h2></h2>
+        <p id="goal"></p>
+        <button id="go">Start run</button>
+        <p id="hint">Steer with ← → or drag across the slope.</p>
+      </section>
+    </main>
+    <script>
+      'use strict';
+      const $ = (q) => document.querySelector(q),
+        canvas = $('canvas'),
+        c = canvas.getContext('2d');
+      const panel = $('section'),
+        go = $('#go'),
+        call = $('#call'),
+        bg = document.createElement('canvas');
+      let W,
+        H,
+        L,
+        B,
+        D,
+        grain,
+        time = 0,
+        mode = 'ready',
+        x = 0,
+        v = 0,
+        z = 0,
+        score = 0,
+        notice = 0,
+        target = null;
+      const keys = new Set(),
+        course = [],
+        tracks = [];
+      const clamp = (a, b, c) => Math.max(a, Math.min(b, c));
+      let seed = 123;
+      function rand() {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647;
+      }
+      function poly(color, ...p) {
+        c.fillStyle = color;
+        c.beginPath();
+        c.moveTo(p[0], p[1]);
+        for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+        c.closePath();
+        c.fill();
+      }
+      function line(col, w, ...p) {
+        c.beginPath();
+        c.strokeStyle = col;
+        c.lineWidth = w;
+        for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+        c.stroke();
+      }
+      function dot(col, x, y, r) {
+        c.fillStyle = col;
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.fill();
+      }
+      function mountain(u, h, w, left, right) {
+        c.save();
+        c.translate(W * u, H * 0.37);
+        c.scale(w * W, h * H);
+        poly(left, -1, 0, -0.52, -0.55, -0.42, -0.57, 0, -1, 0.86, 0);
+        poly(right, 0, -1, 0.31, -0.69, 0.42, -0.64, 1, 0, -0.21, 0, 0.03, -0.52, -0.09, -0.55);
+        poly('#fff6de', 0, -1, -0.42, -0.57, -0.16, -0.71, -0.27, -0.49, -0.07, -0.63, 0.02, -0.58);
+        poly(
+          '#d7e5df',
+          0,
+          -1,
+          0.31,
+          -0.69,
+          0.42,
+          -0.64,
+          0.52,
+          -0.52,
+          0.23,
+          -0.64,
+          0.31,
+          -0.45,
+          0.07,
+          -0.68,
+          0.02,
+          -0.58,
+        );
+        c.restore();
+      }
+      function resize() {
+        W = innerWidth;
+        H = innerHeight;
+        D = Math.min(2, devicePixelRatio);
+        L = Math.min(W * 0.52, H * 0.89);
+        B = H * (H < 490 ? 0.75 : 0.76);
+        canvas.width = bg.width = W * D;
+        canvas.height = bg.height = H * D;
+        c.scale(D, D);
+        let sky = c.createLinearGradient(0, 0, 0, H * 0.32);
+        sky.addColorStop(0, '#ffb485');
+        sky.addColorStop(1, '#fff0c8');
+        c.fillStyle = sky;
+        c.fillRect(0, 0, W, H);
+        dot('#fff8d7', W * 0.63, H * 0.19, Math.min(H * 0.087, W * 0.11));
+        poly('#ffedd0', 0, H * 0.18, W * 0.26, H * 0.175, W * 0.45, H * 0.194, 0, H * 0.208);
+        mountain(0.53, 0.16, 0.29, '#c7c3be', '#98afbd');
+        mountain(0.37, 0.2, 0.29, '#a4bfcb', '#7296ae');
+        mountain(0.78, 0.235, 0.32, '#91afb9', '#517a99');
+        mountain(0.08, 0.188, 0.37, '#7c9fb4', '#466a8a');
+        mountain(1, 0.17, 0.27, '#7297a5', '#3a6380');
+        poly(
+          '#4f8191',
+          0,
+          H * 0.25,
+          W * 0.4,
+          H * 0.35,
+          W * 0.78,
+          H * 0.301,
+          W,
+          H * 0.24,
+          W,
+          H * 0.4,
+          0,
+          H * 0.4,
+        );
+        poly('#d8e9ee', 0, H * 0.31, W * 0.29, H * 0.34, W * 0.68, H * 0.323, W, H * 0.29, W, H, 0, H);
+        poly('#fff9ec', 0, H * 0.37, W * 0.49, H * 0.338, W * 0.83, H * 0.35, W, H * 0.32, W, H, 0, H);
+        bg.getContext('2d').drawImage(canvas, 0, 0);
+        const tile = document.createElement('canvas');
+        tile.width = tile.height = 220;
+        const t = tile.getContext('2d'),
+          im = t.createImageData(220, 220);
+        for (let i = 0; i < im.data.length; i += 4) {
+          im.data[i] = 26;
+          im.data[i + 1] = 42;
+          im.data[i + 2] = 72;
+          im.data[i + 3] = Math.random() * 23;
+        }
+        t.putImageData(im, 0, 0);
+        grain = c.createPattern(tile, 'repeat');
+      }
+      const gates = [
+        0, 0.41, -0.26, -0.46, 0.17, 0.48, -0.31, 0.24, -0.47, 0.07, 0.45, -0.22, 0.37, -0.34, -0.48,
+        0.2, -0.44, 0.36, -0.24, 0,
+      ];
+      gates.forEach((a, i) => {
+        const d = 12 + i * 24;
+        course.push({ type: 'gate', a, d, i });
+        if (i > 0) course.push({ type: 'tree', a: a > 0 ? a - 0.54 : a + 0.54, d: d - 4, size: 0.87 });
+      });
+      for (let d = -15; d < 560; d += 3.8) {
+        for (let side of [-1, 1]) {
+          course.push({
+            type: 'tree',
+            a: side * (0.91 + rand() * 0.41),
+            d: d + rand() * 3,
+            size: 0.69 + rand() * 0.64,
+          });
+          course.push({
+            type: 'tree',
+            a: side * (1.34 + rand() * 2.9),
+            d: d + rand() * 4,
+            size: 0.85 + rand() * 0.82,
+          });
+        }
+        for (let i = 0; i < 5; i++)
+          course.push({ type: 'snow', a: rand() * 3 - 1.5, d: d + rand() * 4, size: rand() });
+      }
+      course.sort((a, b) => b.d - a.d);
+      function project(a, d) {
+        // Project the slope from a chase camera 14 metres behind the skier.
+        const depth = 14 / (14 + d - z);
+        const horizon = H * 0.34;
+        return [W / 2 + (a - x * 0.76) * L * depth, horizon + (B - horizon) * depth, depth];
+      }
+      function tree(s) {
+        c.save();
+        c.scale(s, s);
+        poly('#6489ad42', -12, 3, -178, 47, -113, 23, -134, 23, -5, -5, 12, 2);
+        poly('#503f39', -5, 0, -4, -38, 5, -38, 5, 0);
+        for (let j = 0; j < 3; j++) {
+          c.save();
+          c.translate(0, -12 - j * 33);
+          c.scale(1 - j * 0.19, 1 - j * 0.09);
+          poly('#163b50', -52, -3, 1, -89, 48, -5, 0, 5);
+          poly('#28706e', 1, -89, 48, -5, 0, 5);
+          poly('#aed0dc', -48, -13, 1, -93, 44, -14, 18, -21, 23, -12, -12, -22, -9, -14);
+          poly('#fffdf0', 1, -93, 44, -14, 18, -21, 23, -12, -4, -20, 4, -42, -5, -39);
+          c.restore();
+        }
+        c.restore();
+      }
+      function gate(o, q) {
+        const r = L * 0.222 * q,
+          s = Math.min(H / 720, W / 460) * q;
+        const col = o.i % 2 ? '#1568aa' : '#df3924';
+        line(col + '65', 3 * s, -r, 0, r, 0);
+        for (let side of [-1, 1]) {
+          c.save();
+          c.translate(side * r, 0);
+          c.scale(s, s);
+          poly('#7895ad55', -3, 0, -80, 23, -69, 23, 3, 0);
+          c.scale(side, 1);
+          line('#182f45', 4, 0, 0, 0, -95);
+          line(col, 4, 0, -15, 0, -42);
+          poly(col, 0, -94, 50, -89, 40, -74, 49, -58, 0, -63);
+          poly('#fff6df', 8, -87, 23, -77, 8, -69);
+          c.restore();
+        }
+      }
+      function skier() {
+        const [X, Y] = project(x, z),
+          s = Math.min(H / 690, W / 440);
+        c.save();
+        c.translate(X, Y);
+        c.scale(s, s);
+        poly('#607da24f', 16, -3, -58, 34, -98, 32, -116, 24, -103, 15, -52, 7, -16, 1);
+        c.rotate(v * 0.12);
+        for (let a of [-1, 1]) {
+          line('#182b42', 8, 9 * a, -25, 14 * a, 23);
+          line('#d53220', 6, 13 * a, 12, 14 * a, 23);
+          line('#213e55', 12, 6 * a, -37, 11 * a, -5);
+          line('#142638', 4, 26 * a, -41, 45 * a, 5);
+          line('#142638', 3, 38 * a, 1, 49 * a, -3);
+          line('#cb3922', 12, 13 * a, -58, 28 * a, -37);
+          dot('#18384d', 29 * a, -36, 7);
+        }
+        poly('#a42519', -15, -24, -20, -56, 0, -68, 19, -58, 16, -24);
+        poly('#ee4623', -8, -29, -14, -60, 2, -69, 20, -58, 16, -26);
+        poly('#fff7d9', -17, -49, 17, -52, 17, -45, -16, -42);
+        let f = 5 * Math.sin(time * 8);
+        poly(
+          '#b82418',
+          -5,
+          -60,
+          -32,
+          -53,
+          -54,
+          -64 + f,
+          -83,
+          -56 - f,
+          -74,
+          -69 - f,
+          -82,
+          -74 - f,
+          -52,
+          -77 + f,
+          -31,
+          -65,
+          -6,
+          -74,
+        );
+        poly('#ff5630', -14, -61, -32, -53, -54, -64 + f, -52, -77 + f, -31, -65, -6, -74);
+        dot('#da3021', 0, -67, 17);
+        dot('#142d44', 0, -83, 18);
+        poly('#254b60', -12, -95, 2, -102, 16, -94, 18, -79, -4, -74);
+        line('#ffefc6', 5, -18, -81, 18, -83);
+        dot('#fff8e4', 2, -102, 6);
+        c.restore();
+      }
+      function draw() {
+        c.drawImage(bg, 0, 0, W, H);
+        for (let side of [-1, 1]) {
+          const points = [];
+          for (let a of tracks) {
+            if (a.z < z - 7) continue;
+            let [X, Y] = project(a.x + (side * Math.min(H / 690, W / 440) * 12) / L, a.z);
+            points.push(X, Y);
+          }
+          line('#bdd0db', 4, ...points);
+          line('#e0ecf0', 2, ...points);
+        }
+        let drewSkier = false;
+        for (let o of course) {
+          if (!drewSkier && o.d < z) {
+            skier();
+            drewSkier = true;
+          }
+          if (o.d - z >= 118 || o.d - z < -7) continue;
+          let [X, Y, q] = project(o.a, o.d);
+          if (X < -L * q * 0.6 || X > W + L * q * 0.6) continue;
+          c.save();
+          c.translate(X, Y);
+          c.globalAlpha = clamp((118 - o.d + z) / 44, 0, 1);
+          if (o.type === 'gate') gate(o, q);
+          else if (o.type === 'tree') tree(q * Math.min(H / 485, W / 330) * o.size);
+          else {
+            c.scale(q, q);
+            poly('#94b2c338', 0, 0, o.a * 30 * o.size, 17 * o.size, 5, 0);
+          }
+          c.restore();
+        }
+        if (!drewSkier) skier();
+        c.fillStyle = grain;
+        c.fillRect(0, 0, W, H);
+      }
+      function start() {
+        x = v = z = score = notice = 0;
+        target = null;
+        tracks.length = 0;
+        for (let d = -28; d <= 0; d++) tracks.push({ x: -0.00048 * d * d, z: d });
+        call.textContent = '';
+        $('#meters').textContent = '0 m';
+        $('#score').textContent = '0/20';
+        panel.hidden = true;
+        mode = 'run';
+        document.activeElement.blur();
+      }
+      function end(win) {
+        mode = 'end';
+        panel.className = 'end';
+        panel.hidden = false;
+        $('h2').textContent = win ? (score === 20 ? 'Perfect run!' : 'Finish line!') : 'You hit a tree!';
+        $('#goal').textContent = score + ' of 20 gates cleared in ' + Math.floor(z) + ' m.';
+        go.textContent = 'Ski again';
+        call.textContent = '';
+      }
+      function step(dt) {
+        if (mode !== 'run') return;
+        let dir =
+          Number(keys.has('ArrowRight') || keys.has('d')) -
+          Number(keys.has('ArrowLeft') || keys.has('a'));
+        if (target !== null) dir = clamp((target - x) * 8, -1, 1);
+        v += (dir * 1.17 - v) * (1 - Math.exp(-14 * dt));
+        x = clamp(x + v * dt, -0.84, 0.84);
+        const last = z;
+        z += (13 + z * 0.016) * dt;
+        tracks.push({ x, z });
+        while (tracks[0].z < z - 29) tracks.shift();
+        $('#meters').textContent = Math.floor(z) + ' m';
+        if (time > notice) call.textContent = '';
+        for (let o of course) {
+          if (o.d > z || o.d <= last) continue;
+          let diff = Math.abs(x - o.a);
+          if (o.type === 'tree' && diff < 0.076) return end(false);
+          if (o.type === 'gate') {
+            if (diff <= 0.222) score++;
+            call.textContent = diff <= 0.222 ? '+1 gate' : 'Missed gate';
+            notice = time + 0.55;
+            $('#score').textContent = score + '/20';
+            if (o.i === 19) return end(true);
+          }
+        }
+      }
+      go.onclick = $('#reset').onclick = start;
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        let k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        if (
+          k === 'r' ||
+          ((k === ' ' || k === 'Enter') && mode !== 'run' && e.target.tagName !== 'BUTTON')
+        ) {
+          e.preventDefault();
+          if (!e.repeat) start();
+        } else if (['ArrowLeft', 'ArrowRight', 'a', 'd'].includes(k)) {
+          e.preventDefault();
+          if (mode === 'ready') start();
+          target = null;
+          keys.add(k);
+        }
+      });
+      window.addEventListener('keyup', (e) =>
+        keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key),
+      );
+      window.addEventListener('blur', () => {
+        keys.clear();
+        target = null;
+      });
+      function steer(e) {
+        target = clamp((e.clientX - W / 2) / L, -0.84, 0.84);
+      }
+      canvas.onpointerdown = (e) => {
+        if (mode === 'end') return;
+        if (mode === 'ready') start();
+        canvas.setPointerCapture(e.pointerId);
+        steer(e);
+      };
+      canvas.onpointermove = (e) => {
+        if (canvas.hasPointerCapture(e.pointerId)) steer(e);
+      };
+      canvas.onlostpointercapture = () => (target = null);
+      window.onresize = resize;
+      let prev = 0;
+      function frame(t) {
+        let dt = Math.min(0.05, (t - prev) / 1000);
+        prev = t;
+        time += dt;
+        step(dt);
+        draw();
+        requestAnimationFrame(frame);
+      }
+      resize();
+      start();
+      mode = 'ready';
+      panel.hidden = false;
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>
