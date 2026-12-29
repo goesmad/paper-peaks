@@ -37,15 +37,14 @@
       }
       header {
         position: absolute;
-        inset: var(--top) var(--side) auto;
+        inset: calc(var(--top) + 6px) var(--side) auto;
         display: flex;
         align-items: center;
-        gap: clamp(6px, 1.6vw, 20px);
-        font-size: clamp(14px, 1.45vw, 18px);
+        gap: clamp(4px, 1.4vw, 16px);
         pointer-events: none;
-        text-shadow: 0 1px 2px #fff3da;
       }
       button {
+        position: relative;
         pointer-events: auto;
         touch-action: manipulation;
         font: inherit;
@@ -55,37 +54,116 @@
         background: none;
         min-height: 48px;
         min-width: 48px;
-        padding: 0 8px;
+        padding: 0;
         -webkit-tap-highlight-color: transparent;
       }
-      button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+      button:focus-visible { outline: 3px dashed var(--ink); outline-offset: 2px; }
       button:disabled { color: #53606a; cursor: default; }
-      button:enabled:active { opacity: 0.68; }
-      #course { font-weight: 800; text-align: left; }
+      button:enabled:active { scale: 0.96; }
+      #course, #score, h2, #actions button, #result {
+        font-family: 'Arial Black', 'Arial', system-ui, sans-serif;
+        font-style: italic;
+        font-weight: 1000;
+        letter-spacing: -0.035em;
+        line-height: 1;
+      }
+      #course, #score, #pause, #actions button {
+        isolation: isolate;
+        filter: drop-shadow(0 3px 0 #16375033);
+      }
+      #course {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 21px 0 4px;
+        font-size: clamp(15px, 4.5vw, 22px);
+        white-space: nowrap;
+        color: var(--paper);
+      }
+      #course::before, #score::before, #pause::before, #actions button::before,
+      #actions button::after, section.end::before {
+        position: absolute;
+        content: '';
+        inset: 0;
+        z-index: -1;
+      }
+      #course::before {
+        background: #14354a;
+        clip-path: polygon(3% 12%,100% 5%,94% 54%,97% 88%,0 96%);
+      }
+      #course svg { width: clamp(36px, 10.5vw, 52px); flex-shrink: 0; }
       #course::after {
         content: '';
-        display: inline-block;
-        vertical-align: 0.15em;
-        margin-left: 6px;
-        border: 0.32em solid transparent;
-        border-top-color: currentColor;
-        border-bottom: none;
+        width: 0;
+        height: 0;
+        border-inline: 4px solid transparent;
+        border-top: 5px solid #ffc08a;
       }
-      #score { margin-left: auto; margin-right: 6px; }
-      #score.hit { color: #075048; }
-      #score.miss { color: #842312; }
+      #score {
+        margin-left: auto;
+        min-width: 78px;
+        padding: 0 14px 0 10px;
+        height: 50px;
+        display: grid;
+        grid-template-columns: auto auto;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transform: rotate(1deg);
+      }
+      #score::before {
+        background: var(--paper);
+        clip-path: polygon(6% 3%,99% 0,95% 95%,0 100%,4% 48%);
+      }
+      #score svg { width: 21px; }
+      #score small {
+        display: block;
+        font: 900 10px/1 system-ui,sans-serif;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        margin-bottom: 1px;
+      }
+      #score strong { font-size: 23px; }
+      #score b { font-size: 15px; color: #3e5b6b; }
+      #score.hit strong { color: #006556; }
+      #score.miss strong { color: #a42a14; }
       #pause::before {
+        background: var(--ink);
+        clip-path: polygon(27% 4%,71% 5%,95% 27%,97% 66%,73% 93%,34% 96%,5% 75%,3% 34%);
+      }
+      #pause::after {
         display: block;
         content: '';
         width: 5px;
         height: 17px;
-        border-inline: 5px solid currentColor;
+        border-inline: 5px solid var(--paper);
+        transform: skew(-7deg);
         margin: auto;
       }
-      #meters { display: none; }
+      #dial {
+        position: absolute;
+        bottom: var(--bottom);
+        left: var(--side);
+        pointer-events: none;
+        width: clamp(84px, 24vw, 118px);
+        height: auto;
+        filter: drop-shadow(0 3px 0 #15375236);
+      }
+      #dial[hidden] { display: none; }
+      #result {
+        position: absolute;
+        pointer-events: none;
+        top: calc(var(--top) + 70px);
+        left: 50%;
+        transform: translateX(-50%) rotate(-3deg);
+        color: var(--ink);
+        font-size: clamp(18px, 4.8vw, 26px);
+        text-shadow: -2px 0 var(--paper), 2px 0 var(--paper), 0 -2px var(--paper), 0 2px var(--paper);
+      }
+      #result.miss { color: #a52918; }
       section {
         position: absolute;
-        bottom: calc(var(--bottom) + 2dvh);
+        bottom: calc(var(--bottom) + 2.5dvh);
         left: 50%;
         transform: translateX(-50%);
         text-align: center;
@@ -94,69 +172,122 @@
         box-sizing: border-box;
       }
       section.end {
-        background: var(--paper);
-        width: min(94%, 390px);
-        padding: clamp(16px, 4vw, 24px);
-        max-height: calc(100% - var(--top) - var(--bottom) - 60px);
+        width: min(96%, 410px);
+        padding: 32px 18px 22px;
+        max-height: calc(100% - var(--top) - var(--bottom) - 74px);
         overflow: auto;
         overscroll-behavior: contain;
+        filter: drop-shadow(1px 5px 0 #15375240);
+      }
+      section.end::before {
+        background: var(--paper);
+        clip-path: polygon(0 15%,6% 12%,10% 5%,13% 8%,18% 0,26% 9%,30% 6%,36% 10%,
+          60% 8%,71% 4%,76% 7%,82% 1%,90% 10%,95% 6%,100% 13%,98% 61%,100% 66%,
+          98% 70%,99% 98%,76% 97%,72% 100%,40% 98%,4% 100%,1% 96%,2% 68%,0 65%,2% 60%);
       }
       h2 {
-        font-size: clamp(23px, 4vw, 32px);
-        line-height: 1.15;
-        margin: 0 0 8px;
+        font-size: clamp(25px, 6vw, 34px);
+        transform: rotate(-1.5deg);
+        margin: 0 0 10px;
       }
-      #goal { margin: 0 0 16px; }
+      #goal { font-size: clamp(14px, 3.9vw, 17px); margin: 0 0 16px; }
       #goal button {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         width: 100%;
+        padding: 0 12px;
         margin: 4px auto;
-        border-bottom: 1px solid #d5dad6;
+        font-weight: 800;
+        border-bottom: 2px dashed #c4cfcc;
       }
-      #goal button span { font-size: 0.9em; }
-      #goal button[aria-current] { color: var(--red); }
-      #actions { display: flex; gap: 10px; }
-      #go, #replay {
+      #goal button span { font-size: 0.9em; font-weight: 600; }
+      #goal button[aria-current] {
+        color: var(--paper);
+        background: #1d5361;
+        border: none;
+        clip-path: polygon(0 8%,100% 0,98% 50%,100% 92%,1% 99%,2% 53%);
+      }
+      #actions {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      #actions button {
+        --face: #c93721;
+        --fold: #892117;
         flex: auto;
-        color: white;
-        background: var(--red);
         padding: 10px 16px;
-        border-radius: 3px;
-        font-weight: 700;
+        font-size: clamp(16px, 4vw, 19px);
+        color: #fffaf0;
+        text-shadow: 0 2px #55170e4d;
+        transform: rotate(-2deg);
       }
-      #replay { background: var(--ink); }
+      #actions button::before {
+        background: var(--fold);
+        clip-path: polygon(0 12%,17% 21%,83% 21%,100% 12%,95% 56%,100% 100%,80% 91%,20% 91%,0 100%,5% 55%);
+      }
+      #actions button::after {
+        background: var(--face);
+        clip-path: polygon(6% 4%,94% 0,92% 84%,8% 87%);
+      }
+      #actions #replay { --face: #204961; --fold: #102b40; transform: rotate(2deg); }
       section:not(.end) #go {
-        padding-inline: 30px;
+        flex: none;
+        width: clamp(196px, 59vw, 252px);
+        font-size: clamp(22px, 5.7vw, 27px);
+        height: 60px;
+        padding-bottom: 17px;
         touch-action: none;
       }
+      section:not(.end) #go::after {
+        background: linear-gradient(173deg, #ce3b22 51%, #bb301d 52%);
+        clip-path: polygon(8% 3%,92% 0,90% 85%,10% 88%);
+      }
       #hint {
-        margin: 8px auto 0;
-        padding: 2px 6px;
-        background: var(--paper);
+        margin: 10px auto 0;
+        font-size: clamp(14px, 3.6vw, 17px);
+        font-weight: 750;
+        text-shadow: -1px 0 var(--paper), 1px 0 var(--paper), 0 2px var(--paper);
         pointer-events: none;
       }
       section:not(.end) { pointer-events: none; }
       h2:empty, #goal:empty, #hint:empty, section.end #hint { display: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        #result:not(:empty) { animation: stamp 0.2s ease-out; }
+        @keyframes stamp {
+          from { transform: translateX(-50%) rotate(-8deg) scale(1.3); opacity: 0.4; }
+        }
+      }
       @media (hover: hover) {
-        #go:hover, #replay:hover { background: #8c2417; }
-        header button:hover, #goal button:enabled:hover { color: #842312; }
+        #actions button:hover, header button:hover { filter: brightness(1.12) drop-shadow(0 3px 0 #15375240); }
+        #goal button:enabled:not([aria-current]):hover { color: #842312; }
+      }
+      @media (max-width: 355px) {
+        #course { gap: 4px; padding-right: 14px; font-size: 14px; }
+        #course svg { width: 30px; }
+        #score { min-width: 68px; padding-inline: 8px; gap: 4px; }
+        #score svg { width: 16px; }
+        #score strong { font-size: 20px; }
       }
       @media (min-width: 600px) {
-        header { padding-inline: 1.5vw; }
-        #score { margin-left: 0; }
-        #meters { display: inline; }
-        #pause { margin-left: auto; }
+        header { padding-inline: 1vw; }
+        #course { height: 60px; padding-right: 30px; gap: 10px; }
+        #score { height: 56px; padding-inline: 18px; }
+        #score strong { font-size: 26px; }
       }
       @media (min-width: 860px) and (min-height: 560px) {
         section.end { bottom: 50%; transform: translate(-50%, 50%); }
       }
       @media (max-height: 540px) {
         section { bottom: var(--bottom); }
-        section.end { padding: 12px 16px; }
+        section.end { padding: 23px 16px 12px; }
         #hint { display: none; }
+        section:not(.end) #go { height: 48px; font-size: 20px; }
+        #dial { width: 76px; }
+        #result { top: calc(var(--top) + 42px); }
       }
       @media (min-width: 510px) and (max-height: 500px) {
         section.choose:not([hidden]) {
@@ -175,11 +306,27 @@
     <main>
       <canvas width="960" height="540" aria-label="Ski between the flags and avoid the trees."></canvas>
       <header>
-        <button id="course" title="Choose slope" aria-expanded="false"></button>
-        <span id="score"></span>
-        <span id="meters"></span>
+        <button id="course" title="Choose slope" aria-expanded="false">
+          <svg aria-hidden="true" viewBox="0 0 56 48">
+            <path fill="#ed542f" d="M25 1 50 8 55 31 35 47 10 43 1 20Z"/>
+            <path fill="#ffb965" d="M24 7 39 10 46 21 41 36 13 34 8 22Z"/>
+            <path fill="#154055" d="M5 33 18 18 24 24 34 10 52 33 34 44 14 41Z"/>
+            <path fill="#78a9b5" d="M5 33 18 18 13 35 34 10 28 38Z"/>
+            <path fill="#fff9eb" d="M11 26 18 18 24 24 20 23 18 26 16 23ZM20 28 34 10 46 26 36 21 37 26 31 20Z"/>
+          </svg>
+          <span id="name"></span>
+        </button>
+        <div id="score">
+          <svg viewBox="0 0 24 32" aria-hidden="true">
+            <path fill="#d53a20" d="M6 3 Q11 0 16 4 L24 4 19 10 22 17 Q14 18 11 15 L4 15Z"/>
+            <path stroke="#173951" stroke-width="2.7" d="M7 1 2 31"/>
+          </svg>
+          <div><small id="score-label">Target</small><strong id="count"></strong><b id="total"></b></div>
+        </div>
         <button id="pause" title="Pause (P)" aria-label="Pause" hidden></button>
       </header>
+      <canvas id="dial" width="300" height="300" hidden aria-label="Speed in kilometres per hour"></canvas>
+      <div id="result" aria-live="polite"></div>
       <section aria-live="polite">
         <h2></h2>
         <div id="goal"></div>
@@ -199,7 +346,9 @@
         go = $('#go'),
         goal = $('#goal'),
         tally = $('#score'),
-        meters = $('#meters'),
+        count = $('#count'),
+        result = $('#result'),
+        dial = $('#dial'),
         touch = matchMedia('(pointer: coarse)'),
         bg = document.createElement('canvas');
       let W,
@@ -359,40 +508,68 @@
       const fork = [-4.3, 4.3];
       const slopes = [
         {
-          name: 'Sun Bowl', need: 6, half: 2.55, edge: 9.8, speed: 13, gap: [30],
+          name: 'Sun Bowl', need: 7, half: 2.2, edge: 9.8, speed: 15, gap: [30],
           sky: ['#ffb485', '#fff0c8'], sun: 0.63,
-          line: [0, 3, 5, 1, -3, -5, -2, 2, 4, 0],
+          line: [0, 4, -2, -5, 1, 5, 0, -5, 2, 0],
+          obstacles: [[0, 'rock', 0], [1, 'log', 1], [3, 'ball', -1, 1], [4, 'rock', 2.6],
+            [5, 'log', 1], [7, 'ball', -1, -1], [8, 'rock', 0]],
         },
         {
-          name: 'Pine Run', need: 10, half: 2.25, edge: 9, speed: 15, gap: [26, 22, 32, 24],
+          name: 'Pine Run', need: 11, half: 2.05, edge: 9, speed: 16, gap: [26, 22, 32, 24],
           sky: ['#9ecedd', '#ffefcd'], sun: 0.28,
           line: [0, -4, -5, 2, 5, 2, -4, -2, 4, 5, -2, -5, 1, 0],
+          obstacles: [[1, 'log', -4], [2, 'rock', 0], [3, 'ball', 3, -1], [5, 'log', -1],
+            [6, 'rock', -3], [7, 'ball', 0, 1], [9, 'log', 1.5], [10, 'rock', -4], [12, 'log', 0]],
         },
         {
-          name: 'Knife Edge', need: 16, half: 1.95, edge: 8.3, speed: 17, gap: [23, 21, 28, 19, 26],
+          name: 'Knife Edge', need: 17, half: 1.8, edge: 8.3, speed: 17, gap: [23, 21, 28, 19, 26],
           sky: ['#abc2ed', '#ffe4d2'], sun: 0.61,
           line: [0, 4, -2, -5, 2, 5, 0, -5, 2, 5, -2, -5, 1, 5, -2, -5, 1, 5, -2, 0],
+          obstacles: [[0, 'rock', 2], [2, 'ball', -3, 1], [4, 'log', 3], [6, 'rock', -2],
+            [7, 'ball', -1, -1], [9, 'log', 1], [11, 'rock', -2], [12, 'rock', 3],
+            [14, 'ball', -3, 1], [16, 'log', 3], [18, 'ball', 0, -1]],
         },
         {
-          name: 'Twin Pass', need: 12, half: 2.1, edge: 10.1, speed: 16, gap: [32, 24, 28, 30],
+          name: 'Twin Pass', need: 13, half: 1.95, edge: 10.1, speed: 18, gap: [32, 24, 28, 30],
           sky: ['#ffce87', '#fff2d6'], sun: 0.21,
           line: [0, fork, fork, 0, fork, 4, 1, fork, -4, -1, fork, 0, fork, fork, 0],
+          obstacles: [[0, 'rock', 2], [1, 'log', 4], [1, 'rock', -4], [2, 'ball', 0, -1],
+            [4, 'log', 3], [5, 'ball', 2, 1], [6, 'rock', -2], [7, 'log', -3],
+            [9, 'ball', -2, -1], [10, 'log', 1], [11, 'ball', 2, 1], [12, 'rock', -4],
+            [12, 'log', 4], [13, 'ball', 0, -1]],
         },
         {
-          name: 'Last Light', need: 18, half: 1.9, edge: 8.7, speed: 18, gap: [26, 24, 22, 28],
+          name: 'Last Light', need: 19, half: 1.75, edge: 8.7, speed: 19, gap: [26, 24, 22, 28],
           sky: ['#e9a1a1', '#ffdc9b'], sun: 0.66,
           line: [0, -4, 2, fork, 0, 5, -2, -5, fork, -1, 5, fork, 0, -5, 1, 5, -2, fork, 0, 4, -3, 0],
+          obstacles: [[0, 'rock', -2], [1, 'log', 0], [2, 'ball', 3, -1], [4, 'rock', 3],
+            [5, 'ball', 1, 1], [6, 'log', -4], [7, 'rock', -4], [8, 'ball', 1, -1],
+            [9, 'rock', 2], [10, 'log', 4], [11, 'rock', 0], [13, 'ball', -2, 1],
+            [14, 'log', 3], [15, 'ball', 1, -1], [16, 'rock', -2], [17, 'log', 0],
+            [18, 'ball', 2, -1], [20, 'log', -1]],
         },
       ];
       let level = 0, slope, finish, unlocked = 0, speed, action, nextGate, checkpoint, rewound;
-      let hazards;
+      let hazards, streak, takeoff, altitude, landing;
+      const flightTime = 0.82;
+      let queuedJump = false;
+      const progressKey = 'paperpeaks.race2.';
+      const previousTargets = [6, 10, 16, 12, 18];
+      const lowObjects = {
+        rock: { radius: 1.38, height: 1, crash: 'Hit a rock' },
+        log: { radius: 2.85, height: 0.72, crash: 'Hit a log' },
+        ball: { radius: 1.2, height: 1.28, crash: 'Hit by a snowball' },
+      };
       const best = slopes.map(() => 0);
       const records = slopes.map(() => 0);
       try {
         slopes.forEach((s, i) => {
-          best[i] = clamp(Number(localStorage.getItem('paperpeaks.' + i)) || 0, 0, s.line.length);
-          records[i] = Number(localStorage.getItem('paperpeaks.time.' + i)) || 0;
-          if (best[i] >= s.need) unlocked = Math.min(i + 1, slopes.length - 1);
+          const legacy = Number(localStorage.getItem('paperpeaks.' + i));
+          best[i] = clamp(Number(localStorage.getItem(progressKey + i)) || 0, 0, s.line.length);
+          records[i] = Number(localStorage.getItem(progressKey + 'time.' + i)) || 0;
+          if (best[i] >= s.need || legacy >= previousTargets[i]) {
+            unlocked = Math.min(i + 1, slopes.length - 1);
+          }
         });
       } catch {
         // Scores still work in memory when the browser blocks local storage.
@@ -414,6 +591,11 @@
             course.push({ type: 'tree', a: position - Math.sign(position) * offset, d, size: 0.72 });
           }
         });
+        // Obstacles sit between gates, leaving both exits at a fork open.
+        for (const [i, type, a, direction] of slope.obstacles) {
+          const d = (gates[i].d + gates[i + 1].d) / 2;
+          course.push({ type, a, d, direction, base: a, ...lowObjects[type] });
+        }
         finish = d + 14;
         course.push({ type: 'finish', d: finish, a: 0 });
         for (const [a, distance] of [[-8, 32], [7, 44], [-1, 61], [17, 74], [-15, 80]]) {
@@ -430,7 +612,7 @@
             course.push({ type: 'snow', a: rand() * 28 - 14, d: d + rand() * 4, size: rand() });
         }
         course.sort((a, b) => b.d - a.d);
-        hazards = course.filter(o => o.type === 'tree' && Math.abs(o.a) < 8).reverse();
+        hazards = course.filter(o => o.radius || (o.type === 'tree' && Math.abs(o.a) < 8)).reverse();
       }
       function project(a, d) {
         // Use the same pixels per metre for the ground, skier and course markers.
@@ -538,21 +720,70 @@
           c.restore();
         }
       }
+      function obstacle(o, q) {
+        c.scale(q, q);
+        const w = o.radius;
+        poly('#476f9659', -w, 0, -w - 1.4, 0.38, w * 0.4, 0.22, w, 0, 0, -0.25);
+        if (o.type === 'rock') {
+          poly('#293d52', -1.22, 0, -0.98, -0.87, -0.28, -1.33, 0.8, -1.01, 1.21, -0.13, 0.4, 0.09);
+          poly('#506981', -0.28, -1.33, 0.8, -1.01, 1.21, -0.13, 0.4, 0.09, 0.11, -0.62);
+          poly('#8398a4', 0.13, -0.62, 0.8, -1.01, 1.21, -0.13);
+          poly('#c4dbe2', -1.1, -0.66, -0.98, -1, -0.3, -1.4, 0.85, -1.12, 1, -0.75, 0.28, -0.93, -0.23, -0.55, -0.42, -0.79);
+          poly('#fffefa', -0.98, -1, -0.3, -1.4, 0.85, -1.12, 0.97, -0.82, 0.25, -1, -0.2, -0.74, -0.4, -0.92);
+        } else if (o.type === 'log') {
+          line('#563530', 0.18, -1.9, -0.4, -2.13, -1.16);
+          line('#563530', 0.14, 1.4, -0.44, 1.84, -0.98);
+          poly('#593235', -2.68, -0.08, -2.56, -0.8, 2.44, -0.74, 2.44, 0);
+          poly('#a95430', -2.6, -0.37, -2.54, -0.76, 2.44, -0.74, 2.44, -0.23);
+          line('#e18346', 0.05, -2.3, -0.47, -1.2, -0.49, -0.85, -0.42);
+          line('#d36c3d', 0.07, 0.8, -0.29, 2, -0.23);
+          dot('#472d32', 2.44, -0.38, 0.44);
+          dot('#ffc47f', 2.44, -0.38, 0.34);
+          dot('#a45331', 2.44, -0.38, 0.22);
+          dot('#ffc47f', 2.44, -0.38, 0.14);
+          for (const side of [-1, 1]) {
+            line('#ef4621', 0.34, side * 2.05, -0.08, side * 2.13, -0.76);
+            line('#fff0ac', 0.13, side * 2.05, -0.08, side * 2.13, -0.76);
+          }
+          poly('#fdfef9', -2.66, -0.63, -2.5, -0.88, -0.82, -0.95, 1.3, -0.83,
+            2.5, -0.88, 2.76, -0.63, 1.1, -0.7, 0.45, -0.56, -1.57, -0.7);
+        } else {
+          const roll = o.a - o.base;
+          for (let i = 1; i < 10; i++) {
+            const phase = (i / 10 + Math.abs(roll) * 0.34) % 1;
+            dot('#aecbde', -o.direction * (0.63 + phase * 1.9), -Math.sin(phase * 3) * (i % 3 + 1) * 0.23,
+              (1 - phase) * 0.18);
+          }
+          c.translate(0, -0.91);
+          dot('#426580', 0, 0, 1);
+          dot('#96bdd2', 0, 0, 0.94);
+          dot('#f6fcf9', 0.12, -0.13, 0.79);
+          c.rotate(roll);
+          poly('#6196ae', -0.86, 0, -0.54, -0.47, -0.24, -0.37, -0.47, -0.28, -0.46, 0.21);
+          poly('#bcdce8', 0.6, -0.3, 0.79, 0.21, 0.36, 0.6, 0.5, 0.18, 0.17, 0);
+        }
+      }
       function skier() {
         const [X, Y, scale] = project(x, z);
         const s = scale / 60;
-        const lean = v / 11;
+        const lean = v / 12;
         c.save();
         c.translate(X, Y);
         c.scale(s, s);
+        const lift = altitude * 60;
+        c.save();
+        c.translate(-lift * 0.74, lift * 0.21);
         poly('#607da24f', 16, -3, -58, 34, -98, 32, -116, 24, -103, 15, -52, 7, -16, 1);
+        c.restore();
+        c.translate(0, -lift);
+        c.rotate(altitude * (0.1 * lean - 0.04));
         // The skis follow the direction of travel while the torso leans into the turn.
-        const bend = 9 * Math.abs(lean);
+        const bend = 8 * Math.abs(lean) + 5 * altitude + Math.max(0, 8 - (time - landing) * 40);
         for (const a of [-1, 1]) {
           const boot = 11 * a;
-          const tail = boot - 45 * v / speed;
+          const tail = boot - 45 * v / speed + a * 4 * altitude;
           line('#182b42', 8, boot + 35 * v / speed, -20, boot, 0, tail, 26);
-          line('#d53220', 6, boot - 25 * v / speed, 14, tail, 26);
+          line('#d53220', 6, (tail + boot) / 2, 13, tail, 26);
           line('#213e55', 13, 16 * lean + 7 * a, -32 + bend, boot + 16 * lean, -18, boot, -2);
           line('#142638', 9, boot, -8, boot, 4);
         }
@@ -599,8 +830,58 @@
         c.restore();
       }
       const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const gauge = dial.getContext('2d');
+      let lastSpeed = -1;
+      function speedometer() {
+        const kmh = Math.round(speed * 3.6);
+        if (kmh === lastSpeed) return;
+        lastSpeed = kmh;
+        const ink = '#16364d', snow = '#fff9ec', red = '#f26439';
+        const angle = n => (0.8 + 1.4 * n / 100) * Math.PI;
+        gauge.setTransform(3, 0, 0, 3, 150, 150);
+        gauge.clearRect(-50, -50, 100, 100);
+        const arc = (r, from, to, w, color) => {
+          gauge.strokeStyle = color;
+          gauge.lineWidth = w;
+          gauge.beginPath();
+          gauge.arc(0, 0, r, angle(from), angle(to));
+          gauge.stroke();
+        };
+        gauge.fillStyle = ink;
+        gauge.beginPath();
+        for (let i = 0; i < 16; i++) {
+          const a = i * Math.PI / 8;
+          gauge.lineTo(Math.cos(a) * 48, Math.sin(a) * 48);
+        }
+        gauge.fill();
+        arc(39, 0, 100, 4, '#46687a');
+        arc(39, 0, Math.min(100, kmh), 4, '#a3ded4');
+        if (kmh > 72) arc(39, 72, Math.min(100, kmh), 4, red);
+        for (let n = 0; n <= 100; n += 5) {
+          const a = angle(n);
+          const mark = n % 20 ? 35 : 32;
+          gauge.beginPath();
+          gauge.moveTo(mark * Math.cos(a), mark * Math.sin(a));
+          gauge.lineTo(41 * Math.cos(a), 41 * Math.sin(a));
+          gauge.lineWidth = n % 20 ? 1 : 2;
+          gauge.strokeStyle = n >= 75 ? red : snow;
+          gauge.stroke();
+        }
+        gauge.save();
+        gauge.rotate(angle(kmh));
+        polygon(gauge, red, 26, 0, 44, -4.5, 44, 4.5);
+        gauge.restore();
+        gauge.textAlign = 'center';
+        gauge.fillStyle = snow;
+        gauge.font = 'italic 900 34px Arial, sans-serif';
+        gauge.fillText(kmh, -1, 8);
+        gauge.fillStyle = '#bfdfdf';
+        gauge.font = 'bold 11px Arial, sans-serif';
+        gauge.fillText('km/h', 0, 23);
+      }
       function draw() {
         c.drawImage(bg, 0, 0, W, H);
+        if (mode === 'run') speedometer();
         for (const side of [-1, 1]) {
           const bank = [];
           for (let d = Math.floor((z + 104) / 2) * 2; d > z - camera * 0.54; d -= 2) {
@@ -619,17 +900,26 @@
         }
         for (const side of [-1, 1]) {
           const points = [];
+          const ink = () => {
+            if (points.length < 4) return;
+            line('#bdd0db', H / 155, ...points);
+            line('#e0ecf0', H / 310, ...points);
+          };
           for (const a of tracks) {
             if (a.z < z - camera * 0.55) continue;
+            if (a.airborne) {
+              ink();
+              points.length = 0;
+              continue;
+            }
             const [X, Y] = project(a.x + side * 0.17, a.z);
             points.push(X, Y);
           }
-          line('#bdd0db', H / 155, ...points);
-          line('#e0ecf0', H / 310, ...points);
+          ink();
         }
         let drewSkier = false;
         for (const o of visible) {
-          if (!drewSkier && o.d < z && o.type !== 'finish') {
+          if (!drewSkier && o.d < z && o.type !== 'finish' && altitude === 0) {
             skier();
             drewSkier = true;
           }
@@ -640,6 +930,7 @@
           c.translate(X, Y);
           c.globalAlpha = clamp((140 - o.d + z) / 55, 0, 1);
           if (o.type === 'gate') gate(o, q);
+          if (o.radius) obstacle(o, q);
           if (o.type === 'lodge') lodge(q);
           if (o.type === 'tree') {
             // Fade passing branches before they cover the chase camera.
@@ -654,11 +945,12 @@
           c.restore();
         }
         if (!drewSkier) skier();
-        if (!reduced.matches && Math.abs(v) > 2) {
+        const spray = Math.max(0, 1 - (time - landing) / 0.32);
+        if (!altitude && !reduced.matches && (Math.abs(v) > 2 || spray)) {
           for (let i = 0; i < 32; i++) {
             const age = (time * 2.8 + i * 0.618) % 1;
-            const [sx, sy, q] = project(x - v * age * 0.32, z - age * 2.6);
-            const size = (1 - age) * Math.abs(v) * q * 0.014;
+            const [sx, sy, q] = project(x - v * age * 0.32 + spray * Math.sin(i) * age, z - age * 2.6);
+            const size = (1 - age) * Math.max(Math.abs(v), 14 * spray) * q * 0.014;
             dot(i % 3 ? '#ffffffdd' : '#c8dfefbf', sx + Math.sin(i) * age * q,
               sy - Math.abs(Math.cos(i)) * age * q, size);
           }
@@ -667,18 +959,22 @@
       const pause = $('#pause'), replay = $('#replay'), selector = $('#course');
       function updateScore(feedback = '') {
         tally.className = feedback;
-        tally.textContent = feedback === 'miss' ? 'Missed gate' :
-          score + '/' + gates.length + ' gates' + (feedback === 'hit' ? ' ✓' : '');
+        $('#score-label').textContent = 'Gates';
+        count.textContent = score;
+        result.className = feedback;
+        result.textContent = feedback === 'miss' ? 'Missed!' :
+          feedback && streak > 1 ? streak + ' in a row!' : '';
       }
       function release() {
         keys.clear();
         target = drag = null;
+        queuedJump = false;
       }
       function run() {
         mode = 'run';
         selector.setAttribute('aria-expanded', 'false');
         panel.hidden = true;
-        pause.hidden = false;
+        pause.hidden = dial.hidden = false;
         document.activeElement.blur();
         updateScore();
         prev = performance.now();
@@ -687,16 +983,22 @@
       }
       function resetLine() {
         release();
-        v = notice = 0;
-        speed = 10;
+        v = notice = altitude = streak = 0;
+        takeoff = landing = -2;
+        speed = 12;
+        for (const o of hazards) {
+          if (o.type === 'ball') {
+            o.a = o.base - o.direction * 10;
+            o.rolling = null;
+          }
+        }
         tracks.length = 0;
         for (let d = -10; d <= 0; d++) tracks.push({ x: x - 0.035 * d * d, z: z + d });
-        meters.textContent = Math.floor(z) + ' m';
       }
       function resetRun() {
         x = z = score = time = nextGate = 0;
         rewound = false;
-        checkpoint = { x: 0, z: 0 };
+        checkpoint = { x: 0, z: 0, time: 0 };
         resetLine();
       }
       function start() {
@@ -709,23 +1011,25 @@
         resetRun();
         mode = 'ready';
         tally.className = '';
-        selector.textContent = (level + 1) + '. ' + slope.name;
+        $('#name').textContent = slope.name;
         selector.setAttribute('aria-label', slope.name + ', choose slope');
-        tally.textContent = 'Clear ' + slope.need + ' of ' + gates.length + ' gates';
+        $('#score-label').textContent = 'Target';
+        count.textContent = slope.need;
+        $('#total').textContent = ' / ' + gates.length;
+        result.textContent = '';
         panel.className = '';
         panel.hidden = false;
-        pause.hidden = replay.hidden = true;
+        pause.hidden = dial.hidden = replay.hidden = true;
         $('h2').textContent = goal.textContent = '';
         go.textContent = touch.matches ? 'Tap to ski' : 'Start run';
-        $('#hint').textContent = slope.line.includes(fork) ? 'At a fork, take either gate.' :
-          touch.matches ? 'Drag left or right anywhere.' : 'Steer with ← → or drag.';
+        $('#hint').textContent = (touch.matches ? 'Drag to steer' : '← → to steer') + '  ·  ' + jumpHint();
         action = start;
         resize();
         draw();
       }
       function show(title, info, label, next, secondary, retry = start) {
         release();
-        pause.hidden = true;
+        pause.hidden = dial.hidden = true;
         panel.className = 'end';
         panel.hidden = false;
         $('h2').textContent = title;
@@ -739,19 +1043,44 @@
         panel.scrollTop = 0;
         go.focus({preventScroll: true});
       }
-      function crash() {
+      function crash(obstacle) {
         mode = 'end';
+        const title = obstacle.crash || 'You hit a tree';
         if (rewound) {
-          show('You hit a tree', score + ' of ' + gates.length + ' gates', 'Try again', start);
+          show(title, score + ' of ' + gates.length + ' gates', 'Try again', start);
           return;
         }
-        show('You hit a tree', 'You can rewind once per run.', 'Rewind', () => {
+        show(title, obstacle.radius ? jumpHint() : 'Steer around the pines.', 'Rewind', () => {
           rewound = true;
           x = checkpoint.x;
           z = checkpoint.z;
+          time = checkpoint.time;
           resetLine();
           run();
         }, 'Restart');
+      }
+      function jumpHint() {
+        return touch.matches ? 'Swipe up to jump' : 'Space to jump';
+      }
+      function jump() {
+        // A swipe just before landing still counts on a fast double jump.
+        if (mode === 'run' && time - takeoff >= flightTime - 0.12) queuedJump = true;
+      }
+      function checkObstacles(last) {
+        for (const o of hazards) {
+          if (o.d > z + 40) break;
+          if (o.d < last - 8) continue;
+          if (o.type === 'ball') {
+            // Start the crossing in sight. The skier's line and speed change where they meet it.
+            o.rolling ??= time - (40 - o.d + z) / (slope.speed + 2);
+            o.a = o.base + o.direction * ((time - o.rolling) * (slope.speed + 2) / 4 - 10);
+          }
+          if (o.d > last && o.d <= z && Math.abs(x - o.a) < (o.radius ?? 0.52)
+            && altitude < (o.height ?? Infinity)) {
+            crash(o);
+            return;
+          }
+        }
       }
       function finishRun() {
         mode = 'end';
@@ -761,8 +1090,8 @@
         if (record) records[level] = time;
         best[level] = Math.max(best[level], score);
         try {
-          localStorage.setItem('paperpeaks.' + level, best[level]);
-          if (record) localStorage.setItem('paperpeaks.time.' + level, time);
+          localStorage.setItem(progressKey + level, best[level]);
+          if (record) localStorage.setItem(progressKey + 'time.' + level, time);
         } catch {}
         const last = level === slopes.length - 1;
         if (cleared && !last) unlocked = Math.max(unlocked, level + 1);
@@ -786,32 +1115,38 @@
       function step(dt) {
         if (mode !== 'run') return;
         time += dt;
+        if (queuedJump && time - takeoff >= flightTime + 0.06) {
+          takeoff = time;
+          queuedJump = false;
+        }
+        const flight = (time - takeoff) / flightTime;
+        if (altitude > 0 && flight >= 1) landing = time;
+        altitude = flight < 1 ? 8 * flight * (1 - flight) : 0;
         let dir = Number(keys.has('ArrowRight') || keys.has('d')) -
           Number(keys.has('ArrowLeft') || keys.has('a'));
         if (target !== null) dir = clamp((target - x) * 0.95 - v * 0.05, -1, 1);
-        v += (dir * 11 - v) * (1 - Math.exp(-13 * dt));
+        v += (dir * 12 - v) * (1 - Math.exp(-(altitude > 0 ? 9 : 13) * dt));
         x = clamp(x + v * dt, -7.4, 7.4);
         if (Math.abs(x) === 7.4) v = 0;
         const last = z;
-        speed += (slope.speed + 3 * z / finish - Math.abs(v) * 0.24 - speed) * dt;
+        const boost = Math.min(streak, 5) * 0.68;
+        speed += (slope.speed + boost + 2 * z / finish - Math.abs(v) * 0.24 - speed) * dt;
         z += speed * dt;
-        tracks.push({ x, z });
+        tracks.push({ x, z, airborne: altitude > 0 });
         while (tracks[0].z < z - 10) tracks.shift();
-        if (Math.floor(z) !== Math.floor(last)) meters.textContent = Math.min(Math.floor(z), finish) + ' m';
         if (notice && time > notice) {
           notice = 0;
           updateScore();
         }
-        for (const tree of hazards) {
-          if (tree.d > z) break;
-          if (tree.d > last && Math.abs(x - tree.a) < 0.52) return crash();
-        }
+        checkObstacles(last);
+        if (mode !== 'run') return;
         const gate = gates[nextGate];
         if (gate && z >= gate.d) {
           const passed = gate.lanes.some(a => Math.abs(x - a) <= slope.half);
           if (passed) score++;
+          streak = passed ? streak + 1 : 0;
           nextGate++;
-          checkpoint = { x, z };
+          checkpoint = { x, z, time };
           updateScore(passed ? 'hit' : 'miss');
           notice = time + (passed ? 0.42 : 0.7);
         }
@@ -857,7 +1192,10 @@
       window.addEventListener('keydown', (e) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-        if (k === 'Escape' || k === 'p') {
+        if (mode === 'run' && (k === 'ArrowUp' || (k === ' ' && e.target.tagName !== 'BUTTON'))) {
+          e.preventDefault();
+          if (!e.repeat) jump();
+        } else if (k === 'Escape' || k === 'p') {
           if (!e.repeat) mode === 'choose' ? action() : togglePause();
         } else if (k === 'r' || ((k === ' ' || k === 'Enter') &&
           mode !== 'run' && e.target.tagName !== 'BUTTON')) {
@@ -888,13 +1226,23 @@
         canvas.setPointerCapture(e.pointerId);
         const travel = e.pointerType === 'mouse' ? Math.min(W, H * 1.4) * 0.8 :
           clamp(Math.min(W, H) * 0.52, 164, 242);
-        drag = { id: e.pointerId, last: e.clientX, gain: 15 / travel };
+        drag = { id: e.pointerId, last: e.clientX, low: e.clientY, gain: 15 / travel };
         target ??= x;
       }
       function steer(e) {
         if (!drag || e.pointerId !== drag.id || target === null) return;
         target = clamp(target + (e.clientX - drag.last) * drag.gain, -7.4, 7.4);
         drag.last = e.clientX;
+        if (drag.raised !== undefined) {
+          drag.raised = Math.min(drag.raised, e.clientY);
+          if (e.clientY < drag.raised + 16) return;
+          drag.raised = undefined;
+        }
+        drag.low = Math.max(drag.low, e.clientY);
+        if (drag.low - e.clientY >= Math.min(34, H * 0.09)) {
+          jump();
+          drag.raised = drag.low = e.clientY;
+        }
       }
       canvas.onpointerdown = grab;
       // Suppress browser fling detection for steering gestures only.

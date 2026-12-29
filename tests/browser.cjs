@@ -119,6 +119,11 @@ async function mobileControls() {
   await inspect('rotated');
   await tap('#replay');
   assert.equal(await js("mode==='run' && z===0"),true);
+  await js("advance(4);draw()");
+  assert.equal(await js("$('h2').textContent"),'Hit a rock');
+  await inspect('rock-hit');
+  await tap('#replay');
+  await js('target=7.4');
   await js("advance(35);draw()");
   assert.equal(await js("mode==='end' && score<slope.need && unlocked===0"),true);
   await inspect('failed');
@@ -148,8 +153,20 @@ async function skiCourses() {
         await js("advance(0.25);draw()");
         await inspect(i===0 ? 'mobile-run' : 'fork');
       }
+      if (await js('approachObstacle()')) {
+        await touch('Move',[finger,600]);
+        for (let k=0;k<40 && !(await js('drag?.low<610'));k++)
+          await new Promise(ok=>setTimeout(ok,10));
+        if (i===0 && n===2) {
+          await js('advance(0.36);draw()');
+          await inspect('jump');
+        }
+        await touch('Move',[finger,680]);
+        for (let k=0;k<40 && !(await js('drag?.low>670'));k++)
+          await new Promise(ok=>setTimeout(ok,10));
+      }
       await js("advancePastGate()");
-      assert.equal(await js("score"),n+1,'slope '+i+', gate '+n);
+      assert.equal(await js("score"),n+1,'slope '+i+', gate '+n+' '+await js("[mode,x,z,altitude,time-takeoff,$('h2').textContent]"));
     }
     await touch('End');
     await js("advance(3);draw()");
@@ -186,6 +203,7 @@ async function keyboardCourses() {
       const delta=lane-x-v/13;
       keys.clear();
       if (Math.abs(delta)>0.12) keys.add(delta>0?'d':'a');
+      if (hazards.some(o=>o.radius && o.d>z && o.d-z<speed*0.43)) jump();
       step(1/60);
     }
     return [mode,score];
@@ -193,6 +211,33 @@ async function keyboardCourses() {
   assert.deepEqual(results,[10,14,20,15,22].map(score=>['end',score]));
   await js("go.click()");
   assert.equal(await js("mode==='ready' && level===0"),true);
+}
+async function obstacleTests() {
+  const outcomes=await js(`[30,60,120].map(fps=>{
+    ready(0);
+    const crashes=[];
+    for (const kind of ['rock','log','ball']) {
+      start();
+      target=-0.5;
+      for (let frame=0;mode==='run' && frame<fps*10;frame++) {
+        const o=hazards.find(h=>h.d>z);
+        if(o && o.type!==kind && o.d-z<speed*0.42) jump();
+        step(1/fps);
+      }
+      crashes.push($('h2').textContent);
+    }
+    start();
+    target=3;
+    advance(2.4);
+    const dodged=mode==='run' && z>29 && altitude===0;
+    start();
+    jump();
+    advance(0.75);
+    jump();
+    advance(0.35);
+    return [...crashes,dodged,altitude>1];
+  })`);
+  assert.deepEqual(outcomes,Array(3).fill(['Hit a rock','Hit a log','Hit by a snowball',true,true]));
 }
 async function realTime() {
   await view(320,568,true,2);
@@ -235,6 +280,9 @@ async function desktop() {
   await new Promise(ok=>setTimeout(ok,250));
   assert.equal(await js('x<0'),true);
   await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowLeft'});
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:' '});
+  await new Promise(ok=>setTimeout(ok,160));
+  assert.equal(await js('altitude>0'),true);
 }
 async function test() {
   const {targetId} = await send('Target.createTarget',{url:'about:blank'});
@@ -247,10 +295,16 @@ async function test() {
       localStorage.clear();
       requestAnimationFrame = () => 0;
       function advance(seconds) { for(let n=0;n<seconds*120;n++) step(1/120); }
+      function approachObstacle() {
+        const o=hazards.find(h=>h.radius && h.d>z && h.d<gates[nextGate].d);
+        if (!o) return false;
+        while (mode==='run' && o.d-z>speed*0.41) step(1/120);
+        return true;
+      }
       function advancePastGate() {
         const previous=nextGate;
         for(let n=0;n<480 && mode==='run' && nextGate===previous;n++) step(1/120);
-        advance(0.20);
+        advance(0.13);
       }
     `});
   await view(390,844);
@@ -260,11 +314,12 @@ async function test() {
   await skiCourses();
   await retry();
   await keyboardCourses();
+  await obstacleTests();
   await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
   await realTime();
   await desktop();
   assert.deepEqual(errors,[]);
-  console.log('Passed touch, layout, rotation, progression, rewind, reload and desktop controls');
+  console.log('Passed touch, HUD layout, jumps, collisions, rotation, progression, rewind, reload and desktop controls');
 }
 const timer=setTimeout(()=>{ chrome.kill(); process.exit(1); },60000);
 test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
