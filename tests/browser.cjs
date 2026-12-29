@@ -41,10 +41,12 @@ async function inspect(file) {
   const issues = await js(`(() => {
     const problems=[];
     if (document.documentElement.scrollWidth > innerWidth) problems.push('overflow');
-    for (const el of document.querySelectorAll('button, #score, h2, #hint')) {
+    const side = Math.max(0, (innerWidth - innerHeight * 9/16)/2);
+    for (const el of document.querySelectorAll('button, #score, #bank, #dial, #result, h2, #hint')) {
       const r=el.getBoundingClientRect();
       if (!r.width) continue;
-      if (r.x<0 || r.right>innerWidth || r.top<0 || r.bottom>innerHeight || el.scrollWidth>el.clientWidth+1)
+      const scrollable = el.closest('section') && panel.scrollHeight>panel.clientHeight;
+      if (r.x<side-1 || r.right>innerWidth-side+1 || (!scrollable && (r.top<0 || r.bottom>innerHeight)) || el.scrollWidth>el.clientWidth+1)
         problems.push(el.id+' clipped');
       if (el.tagName==='BUTTON' && (r.width<44 || r.height<44))
         problems.push(el.textContent+' small');
@@ -77,7 +79,7 @@ async function loadPage(reload=false) {
     await send('Page.navigate',{url:require('node:url').pathToFileURL(resolve('index.html')).href});
   }
   for (let i=0;i<60;i++) {
-    if (await js("!window.beforeReload && typeof ready==='function' && typeof prev==='number'")) return;
+    if (await js("!window.beforeReload && typeof ready==='function' && typeof slope==='object'")) return;
     await new Promise(ok=>setTimeout(ok,50));
   }
   throw Error('Game did not load: '+JSON.stringify(errors));
@@ -104,7 +106,7 @@ async function mobileControls() {
   await tap('#pause');
   assert.equal(await js("mode"),'paused');
   await inspect('pause');
-  await tap('#go');
+  await tap('#pause');
   await touch('Start',[180,670]);
   await touch('Move',[140,670]);
   const before=await js('target');
@@ -113,16 +115,15 @@ async function mobileControls() {
   assert.equal(await js('target'),before,'second finger');
   await touch('Cancel');
   assert.equal(await js('mode'),'paused');
-  await tap('#go');
+  await tap('#pause');
   await view(844,390);
   assert.equal(await js('mode'),'paused');
   await inspect('rotated');
-  await tap('#replay');
+  await tap('#restart');
   assert.equal(await js("mode==='run' && z===0"),true);
-  await js("advance(4);draw()");
-  assert.equal(await js("$('h2').textContent"),'Hit a rock');
-  await inspect('rock-hit');
-  await tap('#replay');
+  await js("advance(1.65);draw()");
+  await inspect('ramp-flight');
+  await js('start()');
   await js('target=7.4');
   await js("advance(35);draw()");
   assert.equal(await js("mode==='end' && score<slope.need && unlocked===0"),true);
@@ -155,23 +156,23 @@ async function skiCourses() {
       }
       if (await js('approachObstacle()')) {
         await touch('Move',[finger,600]);
-        for (let k=0;k<40 && !(await js('drag?.low<610'));k++)
+        for (let k=0;k<40 && !(await js('drag?.anchor<610'));k++)
           await new Promise(ok=>setTimeout(ok,10));
         if (i===0 && n===2) {
           await js('advance(0.36);draw()');
           await inspect('jump');
         }
         await touch('Move',[finger,680]);
-        for (let k=0;k<40 && !(await js('drag?.low>670'));k++)
+        for (let k=0;k<40 && !(await js('drag?.anchor>670'));k++)
           await new Promise(ok=>setTimeout(ok,10));
       }
       await js("advancePastGate()");
-      assert.equal(await js("score"),n+1,'slope '+i+', gate '+n+' '+await js("[mode,x,z,altitude,time-takeoff,$('h2').textContent]"));
+      assert.equal(await js("score"),n+1,'slope '+i+', gate '+n+' '+await js("[mode,x,z,altitude,time-takeoff,crashes,result.textContent]"));
     }
     await touch('End');
     await js("advance(3);draw()");
     assert.deepEqual(await js('[mode,score,unlocked,records[level]>0]'),
-      ['end',total,Math.min(i+1,4),true]);
+      ['end',total,Math.min(i+1,4),true],'Perfect run on slope '+i);
     await inspect('finish-'+i);
     console.log(await js("[slope.name,score,finish,records[level].toFixed(2)]"));
   }
@@ -179,19 +180,16 @@ async function skiCourses() {
   assert.equal(await js("level===4 && mode==='run' && z===0"),true);
 }
 async function retry() {
+  await js('ready(0)');
   await tap('#course');
   await inspect('unlocked');
   await tap('#goal button:nth-child(2)');
   await tap('#go');
-  await js("target=1.8;advance(6);draw()");
-  assert.equal(await js("$('h2').textContent"), 'You hit a tree');
+  await js("target=1.8;advance(2.9);draw()");
+  assert.equal(await js("mode==='run' && crashes===1 && panel.hidden"), true);
   await inspect('crash');
-  await tap('#go');
-  assert.equal(await js("rewound && z>14 && z<16 && score===1"),true);
-  await js("target=1.8;advance(6)");
-  assert.equal(await js("mode==='end' && replay.hidden"),true);
-  await tap('#go');
-  assert.equal(await js("!rewound && z===0"),true);
+  await js("advance(35)");
+  assert.equal(await js("mode==='end'"),true);
 }
 async function keyboardCourses() {
   await view(1280,720,false);
@@ -203,7 +201,7 @@ async function keyboardCourses() {
       const delta=lane-x-v/13;
       keys.clear();
       if (Math.abs(delta)>0.12) keys.add(delta>0?'d':'a');
-      if (hazards.some(o=>o.radius && o.d>z && o.d-z<speed*0.43)) jump();
+      if (!rampFlight && hazards.some(o=>o.radius && o.d>z && o.d-z<speed*0.43)) jump();
       step(1/60);
     }
     return [mode,score];
@@ -215,29 +213,99 @@ async function keyboardCourses() {
 async function obstacleTests() {
   const outcomes=await js(`[30,60,120].map(fps=>{
     ready(0);
-    const crashes=[];
+    const impacts=[];
     for (const kind of ['rock','log','ball']) {
       start();
-      target=-0.5;
-      for (let frame=0;mode==='run' && frame<fps*10;frame++) {
-        const o=hazards.find(h=>h.d>z);
-        if(o && o.type!==kind && o.d-z<speed*0.42) jump();
-        step(1/fps);
-      }
-      crashes.push($('h2').textContent);
+      const obstacle=hazards.find(o=>o.type===kind);
+      x=obstacle.a;
+      z=obstacle.d-5;
+      nextGate=gates.findIndex(g=>g.d>z);
+      speed=slope.speed+2;
+      if (kind==='ball') x=obstacle.base;
+      for(let f=0;f<fps;f++) step(1/fps);
+      impacts.push(crashes===1 && mode==='run' && panel.hidden);
     }
     start();
     target=3;
     advance(2.4);
-    const dodged=mode==='run' && z>29 && altitude===0;
+    const dodged=mode==='run' && z>29 && altitude===0 && crashes===0;
     start();
     jump();
     advance(0.75);
     jump();
     advance(0.35);
-    return [...crashes,dodged,altitude>1];
+    return [...impacts,dodged,altitude>1];
   })`);
-  assert.deepEqual(outcomes,Array(3).fill(['Hit a rock','Hit a log','Hit by a snowball',true,true]));
+  assert.deepEqual(outcomes,Array(3).fill([true,true,true,true,true]));
+}
+async function freestyle() {
+  await view(390,844,true,2);
+  const ramp = "start();while (z<21 && !rampFlight) step(1/120);advance(0.10)";
+  await js("ready(0);" + ramp);
+  assert.equal(await js("rampFlight && points===100"),true);
+  await touch('Start',[170,685]);
+  for (const [kind,y,half] of [['flip',605,0.31],['cross',685,0.2]]) {
+    await touch('Move',[220,y]);
+    for (let k=0;k<40 && !(await js("trick"));k++)
+      await new Promise(ok=>setTimeout(ok,10));
+    assert.equal(await js('trick?.kind'),kind);
+    await js('advance('+half+');draw()');
+    await inspect(kind);
+    assert.equal(await js('points'),100,'No bonus before touchdown');
+    if (kind==='flip') await js("advance(0.36)");
+  }
+  await touch('End');
+  await js('advance(0.49);draw()');
+  assert.deepEqual(await js('[points,crashes,rampFlight,mode,x>3]'),[950,0,false,'run',true]);
+  await inspect('combo');
+  await js(ramp);
+  await touch('Start',[185,680]);
+  await touch('Move',[185,635]);
+  await touch('Move',[185,590]);
+  await touch('Move',[185,675]);
+  await touch('End');
+  await js('advance(1.34)');
+  assert.equal(await js('points'),950,'Quick up and down swipe chains two tricks');
+  await js(ramp + ";jump('cross');advance(0.93);jump('flip');advance(.4);draw()");
+  assert.deepEqual(await js('[points,crashes,rampFlight,mode,panel.hidden]'),[0,1,false,'run',true]);
+  await inspect('late');
+  await js("start();advance(0.2);jump();advance(0.2);jump('cross')");
+  assert.equal(await js('altitude>0 && !trick'),true,'No tricks on short jumps');
+  await js("start();crashes=2;score=gates.length;finishRun()");
+  assert.equal(await js("go.textContent"),'Try again','Two falls prevent progression');
+}
+async function rampRoutes() {
+  const runs=await js(`slopes.map((s,i)=>{
+    ready(i);
+    return ramps.map(r=>{
+      start();
+      x=r.a;
+      z=r.d-0.1;
+      speed=s.speed+6.32;
+      streak=6;
+      nextGate=gates.findIndex(g=>g.d>z);
+      step(1/120);
+      if (!rampFlight) return false;
+      advance(0.17);
+      jump('flip');
+      advance(0.12);
+      jump('cross');
+      const lanes=gates[nextGate].lanes;
+      target=lanes.reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b);
+      advancePastGate();
+      return !crashes && points===950 && score===1;
+    });
+  })`);
+  assert.deepEqual(runs,[3,4,5,5,6].map(n=>Array(n).fill(true)),'Land a combo and clear the next gate from every ramp');
+  await view(568,320);
+  await js("start();points=6850;score=21;fall(lowObjects.ball.crash);draw()");
+  await inspect();
+  await new Promise(ok=>setTimeout(ok,220));
+  await inspect('short-hud');
+  await js("announce('Cross + Cross  +500',1,'landed')");
+  await inspect('short-combo');
+  await js("togglePause()");
+  await inspect('short-pause');
 }
 async function realTime() {
   await view(320,568,true,2);
@@ -254,7 +322,7 @@ async function realTime() {
   await inspect('live');
   await tap('#pause');
   assert.equal(await js("mode"),'paused');
-  await tap('#go');
+  await tap('#pause');
   assert.equal(await js("mode"),'run');
   await js('window.dispatchEvent(new Event("blur"))');
   assert.equal(await js("mode"),'paused');
@@ -299,7 +367,7 @@ async function test() {
         const o=hazards.find(h=>h.radius && h.d>z && h.d<gates[nextGate].d);
         if (!o) return false;
         while (mode==='run' && o.d-z>speed*0.41) step(1/120);
-        return true;
+        return !rampFlight;
       }
       function advancePastGate() {
         const previous=nextGate;
@@ -315,11 +383,13 @@ async function test() {
   await retry();
   await keyboardCourses();
   await obstacleTests();
+  await freestyle();
+  await rampRoutes();
   await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
   await realTime();
   await desktop();
   assert.deepEqual(errors,[]);
-  console.log('Passed touch, HUD layout, jumps, collisions, rotation, progression, rewind, reload and desktop controls');
+  console.log('Passed touch, HUD layout, jumps, collisions, rotation, progression, trick combos, late landings, reload and desktop controls');
 }
 const timer=setTimeout(()=>{ chrome.kill(); process.exit(1); },60000);
 test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
