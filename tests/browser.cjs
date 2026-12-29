@@ -32,67 +32,194 @@ async function js(expression) {
   if (result.exceptionDetails) throw Error(result.exceptionDetails.exception.description);
   return result.result.value;
 }
-async function view(width, height, file) {
-  await send('Emulation.setDeviceMetricsOverride', {width,height,deviceScaleFactor:1,mobile:false});
-  await js('window.onresize()');
-  assert.equal(await js('document.documentElement.scrollWidth <= innerWidth'), true);
-  if (file) fs.writeFileSync(file, Buffer.from((await send('Page.captureScreenshot',
-    {format:'jpeg', quality:93})).data, 'base64'));
+async function view(width, height, mobile = true, density = 1) {
+  await send('Emulation.setTouchEmulationEnabled', {enabled:mobile,maxTouchPoints:3});
+  await send('Emulation.setDeviceMetricsOverride', {width,height,deviceScaleFactor:density,mobile});
+  await js("window.dispatchEvent(new Event('resize'))");
 }
-async function test() {
-  const {targetId} = await send('Target.createTarget',{url:'about:blank'});
-  sessionId = (await send('Target.attachToTarget',{targetId,flatten:true})).sessionId;
-  await send('Runtime.enable');
-  await send('Page.enable');
-  const {identifier} = await send('Page.addScriptToEvaluateOnNewDocument',
-    {source:'localStorage.clear(); requestAnimationFrame = () => 0;'});
-  await send('Page.navigate',{url:require('node:url').pathToFileURL(resolve('index.html')).href});
-  for (let i=0;i<60 && !(await js('typeof ready === "function"'));i++)
-    await new Promise(ok => setTimeout(ok,50));
-  console.log(await js('document.title'),errors);
-  await view(960,540,'.chrome-test/start.jpg');
-  await view(375,812,'.chrome-test/mobile.jpg');
-  await view(320,568);
-  await view(1440,900);
-  assert.equal(await js("selector.click(); $('#goal').querySelectorAll('button:disabled').length"),2);
-  await js("go.click(); go.click(); pause.click()");
-  assert.equal(await js("mode"),"paused");
-  await js("go.click(); for(let n=0;n<2000;n++)step(1/60)");
-  assert.equal(await js("mode==='end' && score<slope.need && unlocked===0"),true);
-  await js("go.click(); $('#reset').click(); for(let n=0;n<98;n++)step(1/60);keys.add('d');for(let n=0;n<21;n++)step(1/60);draw()");
-  await view(1280,720,'.chrome-test/turn.jpg');
-  await js("$('#reset').click()");
-  const results = await js(`(()=>{
-    const results=[];
-    for (let i=0;i<3;i++) {
-      if(i) {go.click(); go.click();}
-      const gates = course.filter(o=>o.type==='gate').reverse();
-      for(let f=0;mode==='run' && f<3000;f++) {
-        const a=gates.find(g=>g.d>z)?.a ?? 0;
-        const delta=a-x-v/11;
-        keys.clear();
-        if(Math.abs(delta)>0.12) keys.add(delta>0?'d':'a');
-        step(1/60);
-      }
-      results.push([level,mode,score,unlocked]);
+async function inspect(file) {
+  const issues = await js(`(() => {
+    const problems=[];
+    if (document.documentElement.scrollWidth > innerWidth) problems.push('overflow');
+    for (const el of document.querySelectorAll('button, #score, h2, #hint')) {
+      const r=el.getBoundingClientRect();
+      if (!r.width) continue;
+      if (r.x<0 || r.right>innerWidth || r.top<0 || r.bottom>innerHeight || el.scrollWidth>el.clientWidth+1)
+        problems.push(el.id+' clipped');
+      if (el.tagName==='BUTTON' && (r.width<44 || r.height<44))
+        problems.push(el.textContent+' small');
     }
-    return results;
+    return problems;
   })()`);
-  console.log(results);
-  assert.deepEqual(results,[[0,'end',10,1],[1,'end',14,2],[2,'end',20,2]]);
-  assert.equal(await js("replay.click(); level===2 && mode==='run' && z===0"),true);
-  await js("selector.click(); $('#goal').children[1].click();go.click();for(let n=0;n<2000;n++)step(1/60)");
-  assert.equal(await js("level===1 && mode==='end' && score<slope.need"),true);
-  await view(320,568,'.chrome-test/end.jpg');
-  await js("go.click();target=1.8;for(let n=0;n<600;n++)step(1/60)");
-  assert.equal(await js("$('h2').textContent"), 'You hit a tree');
-  await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
-  await js("window.beforeReload=true");
-  await send('Page.reload');
-  for(let i=0;i<60 && !(await js("!window.beforeReload && typeof ready==='function'"));i++)
+  assert.deepEqual(issues,[], file);
+  if (file) fs.writeFileSync(resolve('.chrome-test',file+'.jpg'), Buffer.from(
+    (await send('Page.captureScreenshot',{format:'jpeg',quality:94})).data,'base64'));
+}
+async function touch(type,...points) {
+  const touchPoints=points.map(([x,y],id)=>({x,y,id}));
+  await send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints});
+}
+async function tap(selector) {
+  const point=await js(`(()=>{
+    const r=$('${selector}').getBoundingClientRect();
+    return [r.x+r.width/2,r.y+r.height/2];
+  })()`);
+  await touch('Start',point);
+  await new Promise(ok=>setTimeout(ok,85));
+  await touch('End');
+  await new Promise(ok=>setTimeout(ok,130));
+}
+async function loadPage(reload=false) {
+  if (reload) {
+    await js('window.beforeReload=true');
+    await send('Page.reload');
+  } else {
+    await send('Page.navigate',{url:require('node:url').pathToFileURL(resolve('index.html')).href});
+  }
+  for (let i=0;i<60;i++) {
+    if (await js("!window.beforeReload && typeof ready==='function' && typeof prev==='number'")) return;
     await new Promise(ok=>setTimeout(ok,50));
-  assert.deepEqual(await js('[unlocked,...best]'),[2,10,14,20]);
-  await send('Page.bringToFront');
+  }
+  throw Error('Game did not load: '+JSON.stringify(errors));
+}
+async function mobileLayout() {
+  for (const [w,h] of [[320,568],[360,740],[768,1024],[568,320],[844,390],[390,844]]) {
+    await view(w,h);
+    await inspect('start-'+w);
+    await tap('#course');
+    assert.equal(await js("goal.querySelectorAll('button:disabled').length"),4);
+    await inspect('slopes-'+w);
+    await js('go.click()');
+  }
+}
+async function mobileControls() {
+  await view(390,844,true,2);
+  const y=await js("go.getBoundingClientRect().top+20");
+  await touch('Start',[190,y]);
+  await touch('Move',[250,y]);
+  await touch('End');
+  assert.equal(await js("mode==='run' && !drag && target>4 && target<5"),true,'short flick');
+  await js('advance(0.7)');
+  assert.equal(await js('x>4 && x<5'),true,'destination after finger lifts');
+  await tap('#pause');
+  assert.equal(await js("mode"),'paused');
+  await inspect('pause');
+  await tap('#go');
+  await touch('Start',[180,670]);
+  await touch('Move',[140,670]);
+  const before=await js('target');
+  await touch('Start',[140,670],[290,600]);
+  await touch('Move',[140,670],[360,600]);
+  assert.equal(await js('target'),before,'second finger');
+  await touch('Cancel');
+  assert.equal(await js('mode'),'paused');
+  await tap('#go');
+  await view(844,390);
+  assert.equal(await js('mode'),'paused');
+  await inspect('rotated');
+  await tap('#replay');
+  assert.equal(await js("mode==='run' && z===0"),true);
+  await js("advance(35);draw()");
+  assert.equal(await js("mode==='end' && score<slope.need && unlocked===0"),true);
+  await inspect('failed');
+  await view(390,844,true,2);
+  await tap('#go');
+}
+async function skiCourses() {
+  const totals=[10,14,20,15,22];
+  for (const [i,total] of totals.entries()) {
+    if (i) {
+      await tap('#go');
+      await inspect('ready-'+i);
+      await tap('#go');
+    }
+    assert.equal(await js('level'),i);
+    await touch('Start',[195,680]);
+    for (let n=0;n<total;n++) {
+      const lanes=await js('gates[nextGate].lanes');
+      const lane=lanes.length===1 ? lanes[0] : lanes[n%2];
+      // One thumb move per gate, with a reaction delay and a small aiming error.
+      const finger = 195+Math.round(lane*13.5)+Math.sin(n)*6;
+      await touch('Move',[finger,680]);
+      // Chrome delivers coalesced moves on the next display frame.
+      for (let k=0;k<40 && Math.abs(await js("drag?.last ?? -1")-finger)>1;k++)
+        await new Promise(ok=>setTimeout(ok,10));
+      if ((i===0 && n===1) || (i===3 && n===1)) {
+        await js("advance(0.25);draw()");
+        await inspect(i===0 ? 'mobile-run' : 'fork');
+      }
+      await js("advancePastGate()");
+      assert.equal(await js("score"),n+1,'slope '+i+', gate '+n);
+    }
+    await touch('End');
+    await js("advance(3);draw()");
+    assert.deepEqual(await js('[mode,score,unlocked,records[level]>0]'),
+      ['end',total,Math.min(i+1,4),true]);
+    await inspect('finish-'+i);
+    console.log(await js("[slope.name,score,finish,records[level].toFixed(2)]"));
+  }
+  await tap('#replay');
+  assert.equal(await js("level===4 && mode==='run' && z===0"),true);
+}
+async function retry() {
+  await tap('#course');
+  await inspect('unlocked');
+  await tap('#goal button:nth-child(2)');
+  await tap('#go');
+  await js("target=1.8;advance(6);draw()");
+  assert.equal(await js("$('h2').textContent"), 'You hit a tree');
+  await inspect('crash');
+  await tap('#go');
+  assert.equal(await js("rewound && z>14 && z<16 && score===1"),true);
+  await js("target=1.8;advance(6)");
+  assert.equal(await js("mode==='end' && replay.hidden"),true);
+  await tap('#go');
+  assert.equal(await js("!rewound && z===0"),true);
+}
+async function keyboardCourses() {
+  await view(1280,720,false);
+  const results=await js(`slopes.map((s,i)=>{
+    ready(i);
+    go.click();
+    for (let f=0;mode==='run' && f<3000;f++) {
+      const lane=gates[nextGate]?.lanes[0] ?? 0;
+      const delta=lane-x-v/13;
+      keys.clear();
+      if (Math.abs(delta)>0.12) keys.add(delta>0?'d':'a');
+      step(1/60);
+    }
+    return [mode,score];
+  })`);
+  assert.deepEqual(results,[10,14,20,15,22].map(score=>['end',score]));
+  await js("go.click()");
+  assert.equal(await js("mode==='ready' && level===0"),true);
+}
+async function realTime() {
+  await view(320,568,true,2);
+  await loadPage(true);
+  await tap('#course');
+  await tap('#goal button:nth-child(5)');
+  await inspect('narrow');
+  await touch('Start',[150,456]);
+  await new Promise(ok=>setTimeout(ok,180));
+  await touch('Move',[190,452]);
+  await touch('End');
+  await new Promise(ok=>setTimeout(ok,380));
+  assert.equal(await js("mode==='run' && z>1 && x>1"),true);
+  await inspect('live');
+  await tap('#pause');
+  assert.equal(await js("mode"),'paused');
+  await tap('#go');
+  assert.equal(await js("mode"),'run');
+  await js('window.dispatchEvent(new Event("blur"))');
+  assert.equal(await js("mode"),'paused');
+}
+async function desktop() {
+  await view(1280,720,false);
+  await loadPage(true);
+  assert.deepEqual(await js('[unlocked,...best]'),[4,10,14,20,15,22]);
+  assert.equal(await js('records.every(t=>t>0)'),true);
+  await inspect('desktop');
   await send('Input.dispatchMouseEvent',{type:'mousePressed',x:120,y:250,button:'left',clickCount:1,buttons:1});
   await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:210,y:250,buttons:1,button:'left'});
   await new Promise(ok=>setTimeout(ok,350));
@@ -104,10 +231,42 @@ async function test() {
   assert.equal(await js('mode'),'run');
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'r'});
   assert.equal(await js('x===0 && z<2'),true);
-  console.log('Passed collision, reload, drag, pause, resume and restart');
-  assert.deepEqual(errors,[]);
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowLeft'});
+  await new Promise(ok=>setTimeout(ok,250));
+  assert.equal(await js('x<0'),true);
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowLeft'});
 }
-const timer=setTimeout(()=>{ chrome.kill(); process.exit(1); },20000);
+async function test() {
+  const {targetId} = await send('Target.createTarget',{url:'about:blank'});
+  sessionId = (await send('Target.attachToTarget',{targetId,flatten:true})).sessionId;
+  await send('Runtime.enable');
+  await send('Page.enable');
+  await send('Page.bringToFront');
+  const {identifier} = await send('Page.addScriptToEvaluateOnNewDocument',
+    {source:`
+      localStorage.clear();
+      requestAnimationFrame = () => 0;
+      function advance(seconds) { for(let n=0;n<seconds*120;n++) step(1/120); }
+      function advancePastGate() {
+        const previous=nextGate;
+        for(let n=0;n<480 && mode==='run' && nextGate===previous;n++) step(1/120);
+        advance(0.20);
+      }
+    `});
+  await view(390,844);
+  await loadPage();
+  await mobileLayout();
+  await mobileControls();
+  await skiCourses();
+  await retry();
+  await keyboardCourses();
+  await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
+  await realTime();
+  await desktop();
+  assert.deepEqual(errors,[]);
+  console.log('Passed touch, layout, rotation, progression, rewind, reload and desktop controls');
+}
+const timer=setTimeout(()=>{ chrome.kill(); process.exit(1); },60000);
 test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
   clearTimeout(timer);
   chrome.kill();

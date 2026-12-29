@@ -5,126 +5,169 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>PaperPeaks</title>
     <style>
+      :root {
+        --top: max(4px, env(safe-area-inset-top));
+        --bottom: max(12px, env(safe-area-inset-bottom));
+        --side: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+        --ink: #153752;
+        --paper: #fff9ec;
+        --red: #b93720;
+      }
       body {
         margin: 0;
-        color: #153752;
-        font:
-          600 clamp(14px, 1.3vw, 19px) system-ui,
-          sans-serif;
-        overflow: hidden;
+        color: var(--ink);
+        font: 600 clamp(15px, 1.4vw, 19px)/1.35 system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
         background: #ffe4bf;
         user-select: none;
-        touch-action: none;
+        -webkit-user-select: none;
+        overscroll-behavior: none;
+      }
+      main {
+        position: relative;
+        height: 100vh;
+        height: 100dvh;
       }
       canvas {
         display: block;
-        width: 100vw;
-        height: 100dvh;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        -webkit-touch-callout: none;
       }
       header {
         position: absolute;
-        inset: 8px 3vw auto;
+        inset: var(--top) var(--side) auto;
         display: flex;
         align-items: center;
-        gap: clamp(4px, 2vw, 18px);
-        font-size: clamp(13px, 1.3vw, 18px);
-        font-variant-numeric: tabular-nums;
+        gap: clamp(6px, 1.6vw, 20px);
+        font-size: clamp(14px, 1.45vw, 18px);
         pointer-events: none;
         text-shadow: 0 1px 2px #fff3da;
       }
       button {
         pointer-events: auto;
+        touch-action: manipulation;
         font: inherit;
         color: inherit;
         cursor: pointer;
         border: none;
         background: none;
-        min-height: 44px;
+        min-height: 48px;
+        min-width: 48px;
+        padding: 0 8px;
+        -webkit-tap-highlight-color: transparent;
       }
-      button:hover {
-        color: #a12818;
-      }
+      button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       button:disabled { color: #53606a; cursor: default; }
-      section.end { max-height: 94dvh; overflow: auto; }
-      button:active {
-        opacity: 0.65;
+      button:enabled:active { opacity: 0.68; }
+      #course { font-weight: 800; text-align: left; }
+      #course::after {
+        content: '';
+        display: inline-block;
+        vertical-align: 0.15em;
+        margin-left: 6px;
+        border: 0.32em solid transparent;
+        border-top-color: currentColor;
+        border-bottom: none;
       }
-      #pause {
-        margin-left: auto;
+      #score { margin-left: auto; margin-right: 6px; }
+      #score.hit { color: #075048; }
+      #score.miss { color: #842312; }
+      #pause::before {
+        display: block;
+        content: '';
+        width: 5px;
+        height: 17px;
+        border-inline: 5px solid currentColor;
+        margin: auto;
       }
-      #reset {
-        width: 44px;
-        font: 30px Arial;
-      }
-      #pause[hidden] + #reset { margin-left: auto; }
-      button:focus-visible { outline: 3px solid #153752; }
-      #course { font-weight: 800; }
-      #call, #hint { background: #fff9ec; padding: 3px 7px; }
-      #call:empty { display: none; }
-      @media (max-width: 520px) {
-        #meters { display: none; }
-        header { inset: 0 1vw auto; }
-      }
+      #meters { display: none; }
       section {
         position: absolute;
-        text-align: center;
-        bottom: 2vh;
+        bottom: calc(var(--bottom) + 2dvh);
         left: 50%;
         transform: translateX(-50%);
+        text-align: center;
         width: max-content;
-        max-width: 96vw;
-      }
-      #go, #replay {
-        background: #b93720;
-        color: white;
-        padding: 10px 24px;
-        border-radius: 2px;
-      }
-      #replay { background: #153752; }
-      #go:hover, #replay:hover {
-        background: #8c2417;
-      }
-      #hint {
-        margin: 8px 0 0;
-        text-shadow: 0 1px 3px #fff;
-      }
-      #goal {
-        margin: 0 0 12px;
-      }
-      h2 {
-        font-size: clamp(24px, 4vw, 48px);
-        margin: 0 0 8px;
-      }
-      h2:empty,
-      #goal:empty,
-      section.end #hint {
-        display: none;
-      }
-      section.end {
-        bottom: 50%;
-        transform: translate(-50%, 50%);
-        padding: 22px;
-        background: #fff9ebed;
+        max-width: calc(100% - 2 * var(--side));
         box-sizing: border-box;
       }
-      #call {
-        position: absolute;
-        top: 11%;
-        left: 50%;
-        transform: translateX(-50%);
-        text-shadow: 0 1px 5px white;
+      section.end {
+        background: var(--paper);
+        width: min(94%, 390px);
+        padding: clamp(16px, 4vw, 24px);
+        max-height: calc(100% - var(--top) - var(--bottom) - 60px);
+        overflow: auto;
+        overscroll-behavior: contain;
       }
-      @media (max-height: 500px) {
+      h2 {
+        font-size: clamp(23px, 4vw, 32px);
+        line-height: 1.15;
+        margin: 0 0 8px;
+      }
+      #goal { margin: 0 0 16px; }
+      #goal button {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        margin: 4px auto;
+        border-bottom: 1px solid #d5dad6;
+      }
+      #goal button span { font-size: 0.9em; }
+      #goal button[aria-current] { color: var(--red); }
+      #actions { display: flex; gap: 10px; }
+      #go, #replay {
+        flex: auto;
+        color: white;
+        background: var(--red);
+        padding: 10px 16px;
+        border-radius: 3px;
+        font-weight: 700;
+      }
+      #replay { background: var(--ink); }
+      section:not(.end) #go {
+        padding-inline: 30px;
+        touch-action: none;
+      }
+      #hint {
+        margin: 8px auto 0;
+        padding: 2px 6px;
+        background: var(--paper);
+        pointer-events: none;
+      }
+      section:not(.end) { pointer-events: none; }
+      h2:empty, #goal:empty, #hint:empty, section.end #hint { display: none; }
+      @media (hover: hover) {
+        #go:hover, #replay:hover { background: #8c2417; }
+        header button:hover, #goal button:enabled:hover { color: #842312; }
+      }
+      @media (min-width: 600px) {
+        header { padding-inline: 1.5vw; }
+        #score { margin-left: 0; }
+        #meters { display: inline; }
+        #pause { margin-left: auto; }
+      }
+      @media (min-width: 860px) and (min-height: 560px) {
+        section.end { bottom: 50%; transform: translate(-50%, 50%); }
+      }
+      @media (max-height: 540px) {
+        section { bottom: var(--bottom); }
+        section.end { padding: 12px 16px; }
         #hint { display: none; }
-        section.end { padding: 10px; }
-        section:not(.end):not([hidden]) {
-          display: flex;
-          align-items: center;
-          gap: 12px;
+      }
+      @media (min-width: 510px) and (max-height: 500px) {
+        section.choose:not([hidden]) {
+          width: min(94%, 610px);
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 5px 16px;
         }
-        #hint {
-          margin: 0;
-        }
+        .choose h2 { grid-column: 1 / -1; margin: 0; }
+        .choose #goal { display: contents; }
+        .choose #goal button { margin: 0; font-size: 14px; }
       }
     </style>
   </head>
@@ -132,18 +175,19 @@
     <main>
       <canvas width="960" height="540" aria-label="Ski between the flags and avoid the trees."></canvas>
       <header>
-        <button id="course" title="Choose slope"></button>
-        <span id="score"></span><span id="meters">0 m</span>
-        <button id="pause" title="Pause (P)" hidden>Pause</button>
-        <button id="reset" title="Restart (R)" aria-label="Restart">↻</button>
+        <button id="course" title="Choose slope" aria-expanded="false"></button>
+        <span id="score"></span>
+        <span id="meters"></span>
+        <button id="pause" title="Pause (P)" aria-label="Pause" hidden></button>
       </header>
-      <div id="call"></div>
       <section aria-live="polite">
         <h2></h2>
-        <p id="goal"></p>
-        <button id="go">Start run</button>
-        <button id="replay" hidden>Replay</button>
-        <p id="hint">Steer with ← → or drag.</p>
+        <div id="goal"></div>
+        <div id="actions">
+          <button id="go">Start run</button>
+          <button id="replay" hidden>Replay</button>
+        </div>
+        <p id="hint"></p>
       </section>
     </main>
     <script>
@@ -153,14 +197,18 @@
         c = canvas.getContext('2d');
       const panel = $('section'),
         go = $('#go'),
-        call = $('#call'),
+        goal = $('#goal'),
+        tally = $('#score'),
+        meters = $('#meters'),
+        touch = matchMedia('(pointer: coarse)'),
         bg = document.createElement('canvas');
       let W,
         H,
         focal,
         camera,
-        D,
-        grain,
+        horizon,
+        eye,
+        follow,
         time = 0,
         mode = 'ready',
         x = 0,
@@ -168,9 +216,11 @@
         z = 0,
         score = 0,
         notice = 0,
-        target = null;
+        target = null,
+        drag = null;
       const keys = new Set(),
         course = [],
+        gates = [],
         tracks = [];
       const clamp = (a, b, c) => Math.max(a, Math.min(b, c));
       let seed = 123;
@@ -178,14 +228,15 @@
         seed = (seed * 16807) % 2147483647;
         return seed / 2147483647;
       }
-      function poly(color, ...p) {
-        c.fillStyle = color;
-        c.beginPath();
-        c.moveTo(p[0], p[1]);
-        for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
-        c.closePath();
-        c.fill();
+      function polygon(ctx, color, ...p) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(p[0], p[1]);
+        for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
+        ctx.closePath();
+        ctx.fill();
       }
+      const poly = polygon.bind(null, c);
       function line(col, w, ...p) {
         c.beginPath();
         c.strokeStyle = col;
@@ -228,22 +279,37 @@
         c.restore();
       }
       function resize() {
-        W = innerWidth;
-        H = innerHeight;
-        D = Math.min(2, devicePixelRatio);
-        focal = clamp(W * 1.08, H * 0.72, H * 0.94);
-        camera = focal * 4.7 / (H * 0.405);
+        W = canvas.clientWidth;
+        H = canvas.clientHeight;
+        const D = Math.min(2, devicePixelRatio);
+        // Leave the bottom third free for a thumb and keep adjacent gates in view.
+        const portrait = clamp((1.05 - W / H) / 0.5, 0, 1);
+        const scale = Math.min(H * 0.086, W * 0.115);
+        camera = 11 + portrait;
+        focal = scale * camera;
+        horizon = H * (0.334 - portrait * 0.042);
+        eye = (H * (0.74 - portrait * 0.074) - horizon) / scale;
+        follow = 0.8 - portrait * 0.14;
         canvas.width = bg.width = W * D;
         canvas.height = bg.height = H * D;
         c.scale(D, D);
+        paintMountain();
+      }
+      function paintMountain() {
+        c.save();
+        c.scale(1, horizon / (H * 0.334));
         let sky = c.createLinearGradient(0, 0, 0, H * 0.32);
-        sky.addColorStop(0, '#ffb485');
-        sky.addColorStop(1, '#fff0c8');
+        sky.addColorStop(0, slope.sky[0]);
+        sky.addColorStop(1, slope.sky[1]);
         c.fillStyle = sky;
         c.fillRect(0, 0, W, H);
-        dot('#fff8d7', W * 0.63, H * 0.19, Math.min(H * 0.087, W * 0.11));
+        c.save();
+        c.translate(W * slope.sun, H * 0.185);
+        c.scale(1, H * 0.334 / horizon);
+        dot('#fff8d7', 0, 0, Math.min(H * 0.087, W * 0.11));
+        c.restore();
         poly('#ffedd0', 0, H * 0.18, W * 0.26, H * 0.175, W * 0.45, H * 0.194, 0, H * 0.208);
-        mountain(0.53, 0.16, 0.29, '#c7c3be', '#98afbd');
+        mountain(0.53, 0.16 + level * 0.013, 0.29, '#c7c3be', '#98afbd');
         mountain(0.37, 0.2, 0.29, '#a4bfcb', '#7296ae');
         mountain(0.78, 0.235, 0.32, '#91afb9', '#517a99');
         mountain(0.08, 0.188, 0.37, '#7c9fb4', '#466a8a');
@@ -272,8 +338,8 @@
           poly('#668c9f', 0.5, 0.308, 0.26, 0.32, 0.07, 0.359, 0.5, 0.39);
           c.restore();
         }
-        poly('#fff9ec', 0, H * 0.34, W * 0.49, H * 0.363, W, H * 0.33, W, H, 0, H);
-        bg.getContext('2d').drawImage(canvas, 0, 0);
+        poly('#fff9ec', 0, H * 0.34, W * 0.49, H * 0.363, W, H * 0.33, W, H * 1.3, 0, H * 1.3);
+        c.restore();
         const tile = document.createElement('canvas');
         tile.width = tile.height = 220;
         const t = tile.getContext('2d'),
@@ -285,43 +351,77 @@
           im.data[i + 3] = Math.random() * 15;
         }
         t.putImageData(im, 0, 0);
-        grain = c.createPattern(tile, 'repeat');
+        c.fillStyle = c.createPattern(tile, 'repeat');
+        c.fillRect(0, 0, W, H);
+        bg.getContext('2d').drawImage(canvas, 0, 0);
       }
+      // A pair of positions offers two routes through the same gate.
+      const fork = [-4.3, 4.3];
       const slopes = [
-        { name: 'Sun Bowl', need: 6, half: 2.45, speed: 14, gap: [30],
-          line: [0, 3, 5, 1, -3, -5, -2, 2, 4, 0] },
-        { name: 'Pine Run', need: 10, half: 2.1, speed: 16, gap: [26, 22, 32, 24],
-          line: [0, -4, -5, 2, 5, 2, -4, -2, 4, 5, -2, -5, 1, 0] },
-        { name: 'Knife Edge', need: 16, half: 1.8, speed: 18, gap: [23, 21, 28, 19, 26],
-          line: [0, 4, -2, -5, 2, 5, 0, -5, 2, 5, -2, -5, 1, 5, -2, -5, 1, 5, -2, 0] },
+        {
+          name: 'Sun Bowl', need: 6, half: 2.55, edge: 9.8, speed: 13, gap: [30],
+          sky: ['#ffb485', '#fff0c8'], sun: 0.63,
+          line: [0, 3, 5, 1, -3, -5, -2, 2, 4, 0],
+        },
+        {
+          name: 'Pine Run', need: 10, half: 2.25, edge: 9, speed: 15, gap: [26, 22, 32, 24],
+          sky: ['#9ecedd', '#ffefcd'], sun: 0.28,
+          line: [0, -4, -5, 2, 5, 2, -4, -2, 4, 5, -2, -5, 1, 0],
+        },
+        {
+          name: 'Knife Edge', need: 16, half: 1.95, edge: 8.3, speed: 17, gap: [23, 21, 28, 19, 26],
+          sky: ['#abc2ed', '#ffe4d2'], sun: 0.61,
+          line: [0, 4, -2, -5, 2, 5, 0, -5, 2, 5, -2, -5, 1, 5, -2, -5, 1, 5, -2, 0],
+        },
+        {
+          name: 'Twin Pass', need: 12, half: 2.1, edge: 10.1, speed: 16, gap: [32, 24, 28, 30],
+          sky: ['#ffce87', '#fff2d6'], sun: 0.21,
+          line: [0, fork, fork, 0, fork, 4, 1, fork, -4, -1, fork, 0, fork, fork, 0],
+        },
+        {
+          name: 'Last Light', need: 18, half: 1.9, edge: 8.7, speed: 18, gap: [26, 24, 22, 28],
+          sky: ['#e9a1a1', '#ffdc9b'], sun: 0.66,
+          line: [0, -4, 2, fork, 0, 5, -2, -5, fork, -1, 5, fork, 0, -5, 1, 5, -2, fork, 0, 4, -3, 0],
+        },
       ];
-      let level = 0, slope, finish, unlocked = 0, speed, action;
-      const best = [0, 0, 0];
+      let level = 0, slope, finish, unlocked = 0, speed, action, nextGate, checkpoint, rewound;
+      let hazards;
+      const best = slopes.map(() => 0);
+      const records = slopes.map(() => 0);
       try {
         slopes.forEach((s, i) => {
           best[i] = clamp(Number(localStorage.getItem('paperpeaks.' + i)) || 0, 0, s.line.length);
+          records[i] = Number(localStorage.getItem('paperpeaks.time.' + i)) || 0;
           if (best[i] >= s.need) unlocked = Math.min(i + 1, slopes.length - 1);
         });
-      } catch {}
+      } catch {
+        // Scores still work in memory when the browser blocks local storage.
+      }
       function buildCourse() {
-        course.length = 0;
+        course.length = gates.length = 0;
         seed = 123 + level;
         slope = slopes[level];
         let d = 14;
-        slope.line.forEach((a, i) => {
+        slope.line.forEach((position, i) => {
           if (i) d += slope.gap[(i - 1) % slope.gap.length];
-          course.push({ type: 'gate', a, d, i });
-          if (level && i && a) {
-            course.push({ type: 'tree', a: a - Math.sign(a) * (level === 1 ? 5.8 : 4.8),
-              d: d + 2, size: 0.72 });
+          const lanes = Array.isArray(position) ? position : [position];
+          gates.push({ d, lanes });
+          for (const a of lanes) course.push({ type: 'gate', a, d, i });
+          if (lanes.length > 1) {
+            course.push({ type: 'tree', a: 0, d, size: 0.76 });
+          } else if (level && i && position) {
+            const offset = level === 1 ? 5.8 : 4.8;
+            course.push({ type: 'tree', a: position - Math.sign(position) * offset, d, size: 0.72 });
           }
         });
         finish = d + 14;
         course.push({ type: 'finish', d: finish, a: 0 });
+        for (const [a, distance] of [[-8, 32], [7, 44], [-1, 61], [17, 74], [-15, 80]]) {
+          course.push({ type: 'lodge', a, d: finish + distance });
+        }
         for (let d = -10; d < finish + 150; d += 4) {
-          for (let side of [-1, 1]) {
-            const edge = 9.8 - level * 0.8 + Math.sin(d / 28) * 0.7;
-            course.push({ type: 'tree', a: side * (edge + rand() * 4),
+          for (const side of [-1, 1]) {
+            course.push({ type: 'tree', a: side * (slope.edge + Math.sin(d / 28) * 0.7 + rand() * 4),
               d: d + rand() * 3, size: 0.7 + rand() * 0.65 });
             course.push({ type: 'tree', a: side * (14 + rand() * 24),
               d: d + rand() * 4, size: 0.9 + rand() * 0.95 });
@@ -330,11 +430,12 @@
             course.push({ type: 'snow', a: rand() * 28 - 14, d: d + rand() * 4, size: rand() });
         }
         course.sort((a, b) => b.d - a.d);
+        hazards = course.filter(o => o.type === 'tree' && Math.abs(o.a) < 8).reverse();
       }
       function project(a, d) {
         // Use the same pixels per metre for the ground, skier and course markers.
         const scale = focal / (camera + d - z);
-        return [W / 2 + (a - x * 0.9) * scale, H * 0.334 + 4.7 * scale, scale];
+        return [W / 2 + (a - x * follow) * scale, horizon + eye * scale, scale];
       }
       function shadow(o, height, radius) {
         const points = [];
@@ -347,24 +448,82 @@
         }
         poly('#557da644', ...points);
       }
-      function tree(s) {
-        c.save();
-        c.scale(s, s);
-        poly('#503f39', -5, 0, -4, -38, 5, -38, 5, 0);
+      function makePine() {
+        const pine = document.createElement('canvas');
+        pine.width = 432;
+        pine.height = 640;
+        const pen = pine.getContext('2d');
+        const cut = polygon.bind(null, pen);
+        pen.translate(216, 640);
+        pen.scale(4, 4);
+        cut('#503f39', -5, 0, -4, -38, 5, -38, 5, 0);
         for (let j = 0; j < 3; j++) {
-          c.save();
-          c.translate(0, -12 - j * 33);
-          c.scale(1 - j * 0.19, 1 - j * 0.09);
-          poly('#163b50', -52, -3, 1, -89, 48, -5, 0, 5);
-          poly('#28706e', 1, -89, 48, -5, 0, 5);
-          poly('#aed0dc', -48, -13, 1, -93, 44, -14, 18, -21, 23, -12, -12, -22, -9, -14);
-          poly('#fffdf0', 1, -93, 44, -14, 18, -21, 23, -12, -4, -20, 4, -42, -5, -39);
-          c.restore();
+          pen.save();
+          pen.translate(0, -12 - j * 33);
+          pen.scale(1 - j * 0.19, 1 - j * 0.09);
+          cut('#163b50', -52, -3, 1, -89, 48, -5, 0, 5);
+          cut('#28706e', 1, -89, 48, -5, 0, 5);
+          cut('#aed0dc', -48, -13, 1, -93, 44, -14, 18, -21, 23, -12, -12, -22, -9, -14);
+          cut('#fffdf0', 1, -93, 44, -14, 18, -21, 23, -12, -4, -20, 4, -42, -5, -39);
+          pen.restore();
         }
+        return pine;
+      }
+      const pine = makePine();
+      function lodge(q) {
+        c.scale(q, q);
+        poly('#607da24f', -3, -0.5, -9, 0.6, -6, 1, 4, 0);
+        poly('#81413a', -3, 0, -3, -3.2, 0, -5.3, 3, -3.2, 3, 0);
+        poly('#4e3940', 3, 0, 3, -3.2, 5, -3.6, 5, -0.4);
+        poly('#abcada', 0, -5.7, 2.4, -6, 5.8, -3.6, 3.6, -3);
+        line('#583439', 0.35, -3.6, -3, 0, -5.5, 3.6, -3);
+        line('#fffef3', 0.5, -3.7, -3.3, 0, -5.8, 3.7, -3.3);
+        c.fillStyle = '#472e30';
+        c.fillRect(-0.45, -1.65, 0.9, 1.65);
+        c.fillStyle = '#ffdb87';
+        c.fillRect(-0.36, -4, 0.72, 0.86);
+        for (const side of [-1, 1]) {
+          c.fillRect(side * 1.7 - 0.49, -2.1, 0.98, 1.24);
+        }
+      }
+      function paintGate(o) {
+        // Dye beside the next pair of flags shows the lane as it approaches the skis.
+        const color = o.i % 2 ? '#1568aa' : '#df3924';
+        for (const side of [-1, 1]) {
+          const post = o.a + side * slope.half;
+          shadow({a: post, d: o.d}, 1.75, 0.07);
+          if (o.i !== nextGate) continue;
+          for (let k = 1; k <= 3; k++) {
+            const d = o.d - k * 1.6;
+            if (d < z - 1) continue;
+            const [sx, sy, q] = project(post, d);
+            const [ex, ey] = project(post, d + 0.8);
+            line(color + '55', q * 0.11, sx, sy, ex, ey);
+          }
+        }
+      }
+      function finishLine() {
+        if (finish - z > 80) return;
+        const [X, Y, q] = project(0, finish);
+        c.save();
+        c.globalAlpha = clamp((80 - finish + z) / 32, 0, 1);
+        c.translate(X, Y);
+        c.scale(q, q);
+        c.fillStyle = '#24445a';
+        for (let i = -16; i < 16; i++) c.fillRect(i / 2, (i & 1) / 5, 0.5, 0.2);
+        c.globalAlpha *= clamp((finish - z - 1) / 8, 0, 1);
+        for (const side of [-1, 1]) {
+          line('#182f45', 0.12, side * 8, 0, side * 8, -4.7);
+          line('#df3924', 0.21, side * 8, -1, side * 8, -4.65);
+        }
+        c.fillStyle = '#fffdf0';
+        c.fillRect(-8, -4.7, 16, 1);
+        c.fillStyle = '#24445a';
+        for (let i = -16; i < 16; i++) c.fillRect(i / 2, -4.7 + (i & 1) / 2, 0.5, 0.5);
         c.restore();
       }
       function gate(o, q) {
-        const r = slope.half * q, s = q / 54;
+        const r = slope.half * q, s = q / 48;
         const col = o.i % 2 ? '#1568aa' : '#df3924';
         line(col + '65', 3 * s, -r, 0, r, 0);
         for (let side of [-1, 1]) {
@@ -380,21 +539,31 @@
         }
       }
       function skier() {
-        const [X, Y] = project(x, z),
-          s = focal / camera / 66;
+        const [X, Y, scale] = project(x, z);
+        const s = scale / 60;
+        const lean = v / 11;
         c.save();
         c.translate(X, Y);
         c.scale(s, s);
         poly('#607da24f', 16, -3, -58, 34, -98, 32, -116, 24, -103, 15, -52, 7, -16, 1);
-        c.rotate(v * 0.045);
-        for (let a of [-1, 1]) {
-          line('#182b42', 8, 9 * a, -25, 14 * a, 23);
-          line('#d53220', 6, 13 * a, 12, 14 * a, 23);
-          line('#213e55', 12, 6 * a, -37, 11 * a, -5);
-          line('#142638', 4, 26 * a, -41, 45 * a, 5);
-          line('#142638', 3, 38 * a, 1, 49 * a, -3);
-          line('#cb3922', 12, 13 * a, -58, 28 * a, -37);
-          dot('#18384d', 29 * a, -36, 7);
+        // The skis follow the direction of travel while the torso leans into the turn.
+        const bend = 9 * Math.abs(lean);
+        for (const a of [-1, 1]) {
+          const boot = 11 * a;
+          const tail = boot - 45 * v / speed;
+          line('#182b42', 8, boot + 35 * v / speed, -20, boot, 0, tail, 26);
+          line('#d53220', 6, boot - 25 * v / speed, 14, tail, 26);
+          line('#213e55', 13, 16 * lean + 7 * a, -32 + bend, boot + 16 * lean, -18, boot, -2);
+          line('#142638', 9, boot, -8, boot, 4);
+        }
+        c.translate(5 * lean, bend);
+        c.rotate(lean * 0.38);
+        for (const a of [-1, 1]) {
+          const hand = (29 + bend * 0.65) * a;
+          line('#142638', 3, hand, -37, 48 * a - 13 * lean, 10 - bend);
+          line('#142638', 3, 41 * a - 13 * lean, 5 - bend, 51 * a - 13 * lean, 4 - bend);
+          line('#cb3922', 12, 13 * a, -58, hand, -37);
+          dot('#18384d', hand, -36, 7);
         }
         poly('#a42519', -15, -24, -20, -56, 0, -68, 19, -58, 16, -24);
         poly('#ee4623', -8, -29, -14, -60, 2, -69, 20, -58, 16, -26);
@@ -435,7 +604,7 @@
         for (const side of [-1, 1]) {
           const bank = [];
           for (let d = Math.floor((z + 104) / 2) * 2; d > z - camera * 0.54; d -= 2) {
-            const edge = 8.7 - level * 0.65 + Math.sin(d / 28) + 0.35 * Math.cos(d * 0.38);
+            const edge = slope.edge - 1 + Math.sin(d / 28) + 0.35 * Math.cos(d * 0.38);
             const [sx, sy] = project(side * edge, d);
             bank.push(sx, sy);
           }
@@ -446,16 +615,7 @@
         for (const o of visible) {
           if (o.d < z - camera * 0.37) continue;
           if (o.type === 'tree') shadow(o, 5 * o.size, 0.45);
-          if (o.type === 'gate') {
-            for (const side of [-1, 1]) shadow({a: o.a + side * slope.half, d: o.d}, 1.75, 0.07);
-          }
-          if (o.type === 'finish') {
-            const [X, Y, q] = project(0, finish);
-            for (let i = -16; i < 16; i++) {
-              c.fillStyle = '#24445a';
-              c.fillRect(X + i * q / 2, Y + (i & 1) * q / 5, q / 2, q / 5);
-            }
-          }
+          if (o.type === 'gate') paintGate(o);
         }
         for (const side of [-1, 1]) {
           const points = [];
@@ -469,20 +629,23 @@
         }
         let drewSkier = false;
         for (const o of visible) {
-          if (!drewSkier && o.d < z) {
+          if (!drewSkier && o.d < z && o.type !== 'finish') {
             skier();
             drewSkier = true;
           }
           const [X, Y, q] = project(o.a, o.d);
-          if (X < -4 * q || X > W + 4 * q) continue;
+          if (o.type === 'finish') { finishLine(); continue; }
+          if (X < -5 * q || X > W + 5 * q) continue;
           c.save();
           c.translate(X, Y);
           c.globalAlpha = clamp((140 - o.d + z) / 55, 0, 1);
           if (o.type === 'gate') gate(o, q);
+          if (o.type === 'lodge') lodge(q);
           if (o.type === 'tree') {
             // Fade passing branches before they cover the chase camera.
             c.globalAlpha *= clamp(1 + (o.d - z) / 3, 0, 1);
-            tree(q * o.size / 32);
+            const s = q * o.size / 32;
+            c.drawImage(pine, -54 * s, -160 * s, 108 * s, 160 * s);
           }
           if (o.type === 'snow') {
             c.scale(q * o.size, q * o.size);
@@ -500,83 +663,124 @@
               sy - Math.abs(Math.cos(i)) * age * q, size);
           }
         }
-        c.fillStyle = grain;
-        c.fillRect(0, 0, W, H);
       }
       const pause = $('#pause'), replay = $('#replay'), selector = $('#course');
-      function updateScore() {
-        $('#score').textContent = score + '/' + slope.line.length + ' gates';
+      function updateScore(feedback = '') {
+        tally.className = feedback;
+        tally.textContent = feedback === 'miss' ? 'Missed gate' :
+          score + '/' + gates.length + ' gates' + (feedback === 'hit' ? ' ✓' : '');
       }
       function release() {
         keys.clear();
-        target = null;
+        target = drag = null;
       }
       function run() {
         mode = 'run';
+        selector.setAttribute('aria-expanded', 'false');
         panel.hidden = true;
         pause.hidden = false;
         document.activeElement.blur();
+        updateScore();
+        prev = performance.now();
+        cancelAnimationFrame(frameId);
+        frameId = requestAnimationFrame(frame);
+      }
+      function resetLine() {
+        release();
+        v = notice = 0;
+        speed = 10;
+        tracks.length = 0;
+        for (let d = -10; d <= 0; d++) tracks.push({ x: x - 0.035 * d * d, z: z + d });
+        meters.textContent = Math.floor(z) + ' m';
+      }
+      function resetRun() {
+        x = z = score = time = nextGate = 0;
+        rewound = false;
+        checkpoint = { x: 0, z: 0 };
+        resetLine();
       }
       function start() {
-        x = v = z = score = notice = 0;
-        speed = 10;
-        release();
-        tracks.length = 0;
-        for (let d = -10; d <= 0; d++) tracks.push({ x: -0.035 * d * d, z: d });
-        call.textContent = '';
-        $('#meters').textContent = '0 m';
-        updateScore();
+        resetRun();
         run();
       }
       function ready(index) {
         level = index;
         buildCourse();
-        start();
+        resetRun();
         mode = 'ready';
-        selector.textContent = (level + 1) + '. ' + slope.name + ' ▾';
+        tally.className = '';
+        selector.textContent = (level + 1) + '. ' + slope.name;
+        selector.setAttribute('aria-label', slope.name + ', choose slope');
+        tally.textContent = 'Clear ' + slope.need + ' of ' + gates.length + ' gates';
         panel.className = '';
         panel.hidden = false;
         pause.hidden = replay.hidden = true;
-        $('h2').textContent = $('#goal').textContent = '';
-        go.textContent = 'Start run';
-        $('#hint').textContent = 'Clear ' + slope.need + ' gates. Steer with ← → or drag.';
+        $('h2').textContent = goal.textContent = '';
+        go.textContent = touch.matches ? 'Tap to ski' : 'Start run';
+        $('#hint').textContent = slope.line.includes(fork) ? 'At a fork, take either gate.' :
+          touch.matches ? 'Drag left or right anywhere.' : 'Steer with ← → or drag.';
         action = start;
+        resize();
         draw();
       }
-      function show(title, info, label, next, retry = false) {
+      function show(title, info, label, next, secondary, retry = start) {
         release();
         pause.hidden = true;
         panel.className = 'end';
         panel.hidden = false;
         $('h2').textContent = title;
-        $('#goal').textContent = info;
+        goal.textContent = info;
         go.textContent = label;
-        replay.hidden = !retry;
-        call.textContent = '';
+        replay.hidden = !secondary;
+        replay.textContent = secondary || '';
+        replay.onclick = retry;
         action = next;
+        updateScore();
+        panel.scrollTop = 0;
         go.focus({preventScroll: true});
       }
-      function end(finished) {
+      function crash() {
         mode = 'end';
-        const cleared = finished && score >= slope.need;
-        if (finished && score > best[level]) {
-          best[level] = score;
-          try { localStorage.setItem('paperpeaks.' + level, score); } catch {}
+        if (rewound) {
+          show('You hit a tree', score + ' of ' + gates.length + ' gates', 'Try again', start);
+          return;
         }
+        show('You hit a tree', 'You can rewind once per run.', 'Rewind', () => {
+          rewound = true;
+          x = checkpoint.x;
+          z = checkpoint.z;
+          resetLine();
+          run();
+        }, 'Restart');
+      }
+      function finishRun() {
+        mode = 'end';
+        const cleared = score >= slope.need;
+        const perfect = score === gates.length && !rewound;
+        const record = perfect && (!records[level] || time < records[level]);
+        if (record) records[level] = time;
+        best[level] = Math.max(best[level], score);
+        try {
+          localStorage.setItem('paperpeaks.' + level, best[level]);
+          if (record) localStorage.setItem('paperpeaks.time.' + level, time);
+        } catch {}
         const last = level === slopes.length - 1;
         if (cleared && !last) unlocked = Math.max(unlocked, level + 1);
-        const title = !finished ? 'You hit a tree' : !cleared ? 'You need ' + slope.need + ' gates'
-          : last ? 'All slopes cleared!' : slope.name + ' cleared';
-        const result = score + ' of ' + slope.line.length + ' gates' +
-          (best[level] ? ' · Best ' + best[level] : '');
+        const title = !cleared ? 'You need ' + slope.need + ' gates'
+          : last ? 'All slopes cleared!' : perfect ? 'Perfect run!' : slope.name + ' cleared';
+        let result = score + ' of ' + gates.length + ' gates';
+        if (perfect) result += ' · ' + time.toFixed(2) + ' s' +
+          (record ? ' · New best' : ' · Best ' + records[level].toFixed(2) + ' s');
+        else if (rewound) result += ' · Rewind used';
+        else result += ' · Best ' + best[level];
         if (!cleared) show(title, result, 'Try again', start);
         else show(title, result, last ? 'Back to Sun Bowl' : 'Next: ' + slopes[level + 1].name,
-          () => ready(last ? 0 : level + 1), true);
+          () => ready(last ? 0 : level + 1), 'Replay');
       }
       function togglePause() {
         if (mode === 'run') {
           mode = 'paused';
-          show('Paused', 'Clear ' + slope.need + ' gates to finish ' + slope.name + '.', 'Resume', run);
+          show('Paused', 'Clear ' + slope.need + ' gates on ' + slope.name + '.', 'Resume', run, 'Restart');
         } else if (mode === 'paused') run();
       }
       function step(dt) {
@@ -585,53 +789,70 @@
         let dir = Number(keys.has('ArrowRight') || keys.has('d')) -
           Number(keys.has('ArrowLeft') || keys.has('a'));
         if (target !== null) dir = clamp((target - x) * 0.95 - v * 0.05, -1, 1);
-        v += (dir * 9.5 - v) * (1 - Math.exp(-11 * dt));
-        x = clamp(x + v * dt, -7.6, 7.6);
-        if (Math.abs(x) === 7.6) v = 0;
+        v += (dir * 11 - v) * (1 - Math.exp(-13 * dt));
+        x = clamp(x + v * dt, -7.4, 7.4);
+        if (Math.abs(x) === 7.4) v = 0;
         const last = z;
         speed += (slope.speed + 3 * z / finish - Math.abs(v) * 0.24 - speed) * dt;
         z += speed * dt;
         tracks.push({ x, z });
         while (tracks[0].z < z - 10) tracks.shift();
-        $('#meters').textContent = Math.min(Math.floor(z), finish) + ' m';
-        if (time > notice) call.textContent = '';
-        for (const o of course) {
-          if (o.d > z || o.d <= last) continue;
-          const diff = Math.abs(x - o.a);
-          if (o.type === 'tree' && diff < 0.52) return end(false);
-          if (o.type === 'gate') {
-            if (diff <= slope.half) score++;
-            call.textContent = diff <= slope.half ? '' : 'Missed gate';
-            notice = time + 0.55;
-            updateScore();
-          }
-          if (o.type === 'finish') return end(true);
+        if (Math.floor(z) !== Math.floor(last)) meters.textContent = Math.min(Math.floor(z), finish) + ' m';
+        if (notice && time > notice) {
+          notice = 0;
+          updateScore();
+        }
+        for (const tree of hazards) {
+          if (tree.d > z) break;
+          if (tree.d > last && Math.abs(x - tree.a) < 0.52) return crash();
+        }
+        const gate = gates[nextGate];
+        if (gate && z >= gate.d) {
+          const passed = gate.lanes.some(a => Math.abs(x - a) <= slope.half);
+          if (passed) score++;
+          nextGate++;
+          checkpoint = { x, z };
+          updateScore(passed ? 'hit' : 'miss');
+          notice = time + (passed ? 0.42 : 0.7);
+        }
+        if (z >= finish) {
+          time -= (z - finish) / speed;
+          finishRun();
         }
       }
       go.onclick = () => action();
-      replay.onclick = $('#reset').onclick = start;
       pause.onclick = togglePause;
       selector.onclick = () => {
         if (mode === 'choose') return action();
         const previous = mode;
-        const restore = { title: $('h2').textContent, info: $('#goal').textContent,
-          label: go.textContent, next: action, retry: !replay.hidden };
+        const restore = [$('h2').textContent, goal.textContent, go.textContent, action,
+          replay.hidden ? null : replay.textContent, replay.onclick];
         mode = 'choose';
+        selector.setAttribute('aria-expanded', 'true');
         show('Slopes', '', 'Back', () => {
+          selector.setAttribute('aria-expanded', 'false');
           if (previous === 'run') return run();
           if (previous === 'ready') return ready(level);
           mode = previous;
-          show(restore.title, restore.info, restore.label, restore.next, restore.retry);
+          show(...restore);
         });
+        panel.classList.add('choose');
         slopes.forEach((s, i) => {
           const btn = document.createElement('button');
-          btn.style.display = 'block';
-          btn.style.margin = 'auto';
+          const result = document.createElement('span');
           btn.disabled = i > unlocked;
-          btn.textContent = s.name + (btn.disabled ? ' (locked)' : ' · ' + (best[i] || 0) + '/' + s.line.length);
-          btn.onclick = () => ready(i);
-          $('#goal').append(btn);
+          btn.textContent = (i + 1) + '. ' + s.name;
+          if (level === i) btn.setAttribute('aria-current', 'true');
+          result.textContent = btn.disabled ? 'Locked' : records[i] ? records[i].toFixed(2) + ' s' :
+            best[i] ? best[i] + '/' + s.line.length + ' gates' : s.need + ' to clear';
+          btn.append(result);
+          btn.onclick = () => {
+            selector.setAttribute('aria-expanded', 'false');
+            ready(i);
+          };
+          goal.append(btn);
         });
+        goal.children[level].focus({preventScroll: true});
       };
       window.addEventListener('keydown', (e) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -645,47 +866,75 @@
         } else if (['ArrowLeft', 'ArrowRight', 'a', 'd'].includes(k)) {
           e.preventDefault();
           if (mode === 'ready') start();
+          if (mode !== 'run') return;
           target = null;
           keys.add(k);
         }
       });
       window.addEventListener('keyup', e =>
         keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
-      window.addEventListener('blur', () => {
+      function suspend() {
         release();
         if (mode === 'run') togglePause();
+      }
+      window.addEventListener('blur', suspend);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) suspend();
       });
-      let origin;
-      canvas.onpointerdown = e => {
+      function grab(e) {
+        if (!e.isPrimary || e.button !== 0 || drag) return;
         if (mode === 'ready') start();
         if (mode !== 'run') return;
         canvas.setPointerCapture(e.pointerId);
-        origin = e.clientX;
-        target = x;
+        const travel = e.pointerType === 'mouse' ? Math.min(W, H * 1.4) * 0.8 :
+          clamp(Math.min(W, H) * 0.52, 164, 242);
+        drag = { id: e.pointerId, last: e.clientX, gain: 15 / travel };
+        target ??= x;
+      }
+      function steer(e) {
+        if (!drag || e.pointerId !== drag.id || target === null) return;
+        target = clamp(target + (e.clientX - drag.last) * drag.gain, -7.4, 7.4);
+        drag.last = e.clientX;
+      }
+      canvas.onpointerdown = grab;
+      // Suppress browser fling detection for steering gestures only.
+      $('main').addEventListener('touchstart', e => {
+        if (drag && (e.target === canvas || e.target === go) && e.cancelable) e.preventDefault();
+      }, { passive: false });
+      go.onpointerdown = e => {
+        if (mode === 'ready' && e.pointerType !== 'mouse') grab(e);
       };
-      canvas.onpointermove = e => {
-        if (target === null || !canvas.hasPointerCapture(e.pointerId)) return;
-        target = clamp(target + (e.clientX - origin) * 19 / Math.min(W, H * 1.4), -7.6, 7.6);
-        origin = e.clientX;
+      canvas.onpointermove = steer;
+      canvas.onpointerup = e => {
+        if (drag?.id !== e.pointerId) return;
+        // A short flick can end before the next animation frame. Keep its destination.
+        steer(e);
+        drag = null;
       };
-      canvas.onlostpointercapture = () => (target = null);
-      window.onresize = () => { resize(); draw(); };
-      let prev = 0;
+      canvas.onpointercancel = e => {
+        if (drag?.id === e.pointerId) suspend();
+      };
+      canvas.onlostpointercapture = e => {
+        if (drag?.id === e.pointerId) release();
+      };
+      window.onresize = () => {
+        if ((W < H) !== (canvas.clientWidth < canvas.clientHeight)) suspend();
+        resize();
+        draw();
+      };
+      let prev = 0, frameId = 0;
       function frame(t) {
+        if (mode !== 'run') return;
         let dt = Math.min(0.06, (t - prev) / 1000);
         prev = t;
-        if (mode === 'run') {
-          while (dt > 0) {
-            step(Math.min(dt, 1 / 120));
-            dt -= 1 / 120;
-          }
-          draw();
+        while (dt > 0) {
+          step(Math.min(dt, 1 / 120));
+          dt -= 1 / 120;
         }
-        requestAnimationFrame(frame);
+        draw();
+        if (mode === 'run') frameId = requestAnimationFrame(frame);
       }
-      resize();
       ready(0);
-      requestAnimationFrame(frame);
     </script>
   </body>
 </html>
