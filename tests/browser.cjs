@@ -40,16 +40,21 @@ async function view(width, height, mobile = true, density = 1) {
 async function inspect(file) {
   const issues = await js(`(() => {
     const problems=[];
+    if (mode==='end') {
+      const bounds=panel.getBoundingClientRect();
+      if (Math.abs(bounds.x+bounds.width/2-innerWidth/2)>1 || Math.abs(bounds.y+bounds.height/2-innerHeight/2)>1)
+        problems.push('off-center results');
+    }
     if (document.documentElement.scrollWidth > innerWidth) problems.push('overflow');
     const side = Math.max(0, (innerWidth - innerHeight * 9/16)/2);
-    for (const el of document.querySelectorAll('button, #score, #bank, #dial, #result, h2, #hint')) {
+    for (const el of document.querySelectorAll('button, #score, #bank, #dial, #result, h2, #hint, #stars, #final-points')) {
       const r=el.getBoundingClientRect();
       if (!r.width) continue;
       const scrollable = el.closest('section') && panel.scrollHeight>panel.clientHeight;
       if (r.x<side-1 || r.right>innerWidth-side+1 || (!scrollable && (r.top<0 || r.bottom>innerHeight)) || el.scrollWidth>el.clientWidth+1)
         problems.push(el.id+' clipped');
       if (el.tagName==='BUTTON' && (r.width<44 || r.height<44))
-        problems.push(el.textContent+' small');
+        problems.push(el.textContent+' small '+r.width+'x'+r.height);
     }
     return problems;
   })()`);
@@ -127,6 +132,7 @@ async function mobileControls() {
   await js('target=7.4');
   await js("advance(35);draw()");
   assert.equal(await js("mode==='end' && score<slope.need && unlocked===0"),true);
+  assert.equal(await js("document.querySelectorAll('#stars .won').length"),0);
   await inspect('failed');
   await view(390,844,true,2);
   await tap('#go');
@@ -173,6 +179,7 @@ async function skiCourses() {
     await js("advance(3);draw()");
     assert.deepEqual(await js('[mode,score,unlocked,records[level]>0]'),
       ['end',total,Math.min(i+1,4),true],'Perfect run on slope '+i);
+    assert.equal(await js("document.querySelectorAll('#stars .won').length"),2);
     await inspect('finish-'+i);
     console.log(await js("[slope.name,score,finish,records[level].toFixed(2)]"));
   }
@@ -250,6 +257,9 @@ async function freestyle() {
       await new Promise(ok=>setTimeout(ok,10));
     assert.equal(await js('trick?.kind'),kind);
     await js('advance('+half+');draw()');
+    assert.equal(await js('airPoints'),kind==='flip'?400:850);
+    assert.equal(await js("result.querySelector('strong').textContent"),kind==='flip'?'+400':'+850');
+    await new Promise(ok=>setTimeout(ok,200));
     await inspect(kind);
     assert.equal(await js('points'),100,'No bonus before touchdown');
     if (kind==='flip') await js("advance(0.36)");
@@ -265,7 +275,7 @@ async function freestyle() {
   await touch('Move',[185,675]);
   await touch('End');
   await js('advance(1.34)');
-  assert.equal(await js('points'),950,'Quick up and down swipe chains two tricks');
+  assert.equal(await js('points'),1050,'Quick up and down swipe chains two tricks and clears a rock');
   await js(ramp + ";jump('cross');advance(0.93);jump('flip');advance(.4);draw()");
   assert.deepEqual(await js('[points,crashes,rampFlight,mode,panel.hidden]'),[0,1,false,'run',true]);
   await inspect('late');
@@ -293,7 +303,7 @@ async function rampRoutes() {
       const lanes=gates[nextGate].lanes;
       target=lanes.reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b);
       advancePastGate();
-      return !crashes && points===950 && score===1;
+      return !crashes && (points===950 || points===1050) && score===1 && landedTricks===2;
     });
   })`);
   assert.deepEqual(runs,[3,4,5,5,6].map(n=>Array(n).fill(true)),'Land a combo and clear the next gate from every ramp');
@@ -307,9 +317,97 @@ async function rampRoutes() {
   await js("togglePause()");
   await inspect('short-pause');
 }
+async function airControl() {
+  const [left,right]=await js(`[-1,1].map(side=>{
+    ready(0);
+    start();
+    jump();
+    step(1/120);
+    target=side*7;
+    advance(0.4);
+    const air=x;
+    start();
+    target=side*7;
+    advance(0.4);
+    return [air,x,clamp(9*side,-7.4,7.4)];
+  })`);
+  assert.ok(right[0]>0 && right[0]<right[1]*.45,'A jump allows small corrections');
+  assert.deepEqual(right,left.map(v=>-v),'Equal steering in both directions');
+  assert.equal(right[2],7.4);
+  const bonuses=await js(`['rock','log','ball'].map(kind=>{
+    ready(0);
+    start();
+    const hazard=hazards.find(o=>o.type===kind);
+    z=hazard.d-6;
+    x=hazard.base;
+    speed=slope.speed+2;
+    nextGate=gates.findIndex(g=>g.d>z);
+    jump();
+    advance(0.4);
+    const snapshot=[points,airPoints,result.textContent.includes('+100')];
+    advance(0.41);
+    return [...snapshot,points,airPoints];
+  })`);
+  assert.deepEqual(bonuses,Array(3).fill([0,100,true,100,0]));
+}
+async function looksAndStars() {
+  await view(390,844,true,2);
+  await js('ready(0)');
+  for (const style of ['glacier','polar']) {
+    if (style==='polar') await tap('#style');
+    assert.equal(await js('night'),style==='polar');
+    await js('start();advance(0.35);target=3;advance(.15);draw()');
+    await inspect(style+'-run');
+    await js('ready(0)');
+  }
+  const ratings=await js(`[[1,8,1],[0,9,1],[0,10,0],[0,10,1],[2,10,2]].map(([falls,g,tricks])=>{
+    start();
+    crashes=falls;score=g;landedTricks=tricks;points=2600;time=18.41;
+    z=finish;
+    finishRun();
+    return document.querySelectorAll('#stars .won').length;
+  })`);
+  assert.deepEqual(ratings,[1,2,2,3,0]);
+  assert.equal(await js('stars[0]'),3,'Keep the best rating on replay');
+  await js("start();score=10;landedTricks=2;time=18.41;points=2600;z=finish;finishRun();draw()");
+  await new Promise(ok=>setTimeout(ok,680));
+  await inspect('stars');
+  await tap('#course');
+  await inspect('ratings');
+  await tap('#go');
+  assert.equal(await js("mode==='end' && document.querySelectorAll('#stars .won').length===3"),true);
+  await view(568,320);
+  await inspect('short-stars');
+  await tap('#course');
+  await inspect('short-ratings');
+}
+async function threeStarRuns() {
+  const runs=await js(`slopes.map((s,i)=>{
+    ready(i);
+    start();
+    for(let n=0;n<s.line.length;n++) {
+      const first=ramps[0];
+      if(gates[n-1]?.d+lipOffset===first.d) {
+        target=first.a;
+        while(mode==='run' && z<=first.d) step(1/120);
+        advance(0.1);
+        jump('flip');
+        jump('cross');
+      }
+      const lanes=gates[n].lanes;
+      target=lanes.reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b);
+      if(approachObstacle()) jump();
+      advancePastGate();
+    }
+    advance(3);
+    return [mode,score,crashes,landedTricks,document.querySelectorAll('#stars .won').length];
+  })`);
+  assert.deepEqual(runs,[10,14,20,15,22].map(n=>['end',n,0,2,3]));
+}
 async function realTime() {
   await view(320,568,true,2);
   await loadPage(true);
+  assert.equal(await js('night && stars.every(n=>n===3)'),true,'Remember the selected look and best ratings');
   await tap('#course');
   await tap('#goal button:nth-child(5)');
   await inspect('narrow');
@@ -385,11 +483,14 @@ async function test() {
   await obstacleTests();
   await freestyle();
   await rampRoutes();
+  await airControl();
+  await looksAndStars();
+  await threeStarRuns();
   await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
   await realTime();
   await desktop();
   assert.deepEqual(errors,[]);
-  console.log('Passed touch, HUD layout, jumps, collisions, rotation, progression, trick combos, late landings, reload and desktop controls');
+  console.log('Passed day/night, 0-3 stars, centered results, touch, HUD, air control, jump scoring, collisions, progression, combos, late landings, reload and desktop controls');
 }
 const timer=setTimeout(()=>{ chrome.kill(); process.exit(1); },60000);
 test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
