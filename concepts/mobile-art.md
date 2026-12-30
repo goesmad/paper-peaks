@@ -1,6 +1,20 @@
 # PaperPeaks mobile art
 
-Compare the [five phone concepts](mobile-styles.png). In the game, tap the moon or sun before you start to switch between the first and fourth looks.
+## Playable artwork
+
+The [five screenshots](five-lines.jpg) show the same turn on Sun Bowl. Each one comes from the game running in Chrome at a phone's aspect ratio. The browser draws the entire slope, skier and shadows from [index.html](../index.html).
+
+Keep the camera high enough to see the landing. Use the turns, ski tracks and course markings to give each look its character. Skip stock mountain illustrations and scenic backdrops. Compare changes at phone size with a gate, ramp and obstacle in view.
+
+1. **Field Notes** follows a dotted route across a survey map. Elevation labels sit between the contour lines.
+2. **Echo** shows the skier at the center of a radar sweep. Bright marks pick out the gates among clusters of trees.
+3. **Off Piste** uses torn black edges, halftone dots and pink gate numbers. A yellow jacket stands out against the print.
+4. **Club 76** takes its stripes from ski racing gear. Round markers and large numbers mark each turn.
+5. **Detention** runs down ruled paper. Ballpoint trees line the margins and a red scarf follows the skier through turns.
+
+## Earlier studies
+
+The previous build used the first and fourth of these [five phone concepts](mobile-styles.png). The [first sketches](styles.png) and a [Polar Night screenshot](polar-night.jpg) are also in this folder.
 
 1. **Glacier Run** frames gates against bright snow and angular pines. The day scene takes its cue from the terrain in [Lonely Mountains: Snow Riders](https://store.steampowered.com/app/2545360/Lonely_Mountains_Snow_Riders/).
 2. **Pocket Resort** shrinks a busy ski resort into a toy world with gondolas and rounded trees. The resort reference was [Grand Mountain Adventure 2](https://play.google.com/store/apps/details?id=com.toppluva.grandmountain2).
@@ -8,9 +22,9 @@ Compare the [five phone concepts](mobile-styles.png). In the game, tap the moon 
 4. **Polar Night** layers blue ridges behind luminous tracks. The reference for the silhouettes was [Alto's Odyssey](https://play.google.com/store/apps/details?id=com.noodlecake.altosodyssey).
 5. **Pixel Pass** uses chunky sprites against a pink sunset. [Skiing Yeti Mountain](https://play.google.com/store/apps/details?hl=en_US&id=com.featherweightgames.skiiing) was the pixel art reference.
 
-## Artwork
+## Earlier artwork
 
-The built-in ImageGen tool produced the comparison sheet, two original panoramas and the daylight fir. The last three prompts use the comparison sheet as a visual reference. The game embeds the scenery as WebP in [index.html](../index.html). The skier, night trees, gates, obstacles, tracks and shadows are drawn in the browser.
+The built-in ImageGen tool produced the earlier comparison sheet, two panoramas and the daylight fir. The last three prompts used that sheet as a visual reference. The higher camera replaced the panoramas and the fir.
 
 ### Comparison sheet
 

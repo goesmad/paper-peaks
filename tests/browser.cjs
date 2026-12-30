@@ -14,7 +14,10 @@ chrome.stdio[4].setEncoding('utf8').on('data', chunk => {
   buffer = messages.pop();
   for (const msg of messages) {
     const data = JSON.parse(msg);
-    if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails.text);
+    if (data.method === 'Runtime.exceptionThrown') {
+      const {exception,text}=data.params.exceptionDetails;
+      errors.push(exception?.description || text);
+    }
     if (pending.has(data.id)) {
       pending.get(data.id)(data);
       pending.delete(data.id);
@@ -276,13 +279,61 @@ async function freestyle() {
   await touch('End');
   await js('advance(1.34)');
   assert.equal(await js('points'),1050,'Quick up and down swipe chains two tricks and clears a rock');
-  await js(ramp + ";jump('cross');advance(0.93);jump('flip');advance(.4);draw()");
-  assert.deepEqual(await js('[points,crashes,rampFlight,mode,panel.hidden]'),[0,1,false,'run',true]);
+  await js(ramp);
+  await touch('Start',[180,560]);
+  await touch('Move',[180,640]);
+  await touch('End');
+  await js("advance(0.93)");
+  await touch('Start',[180,640]);
+  await touch('Move',[180,560]);
+  await touch('End');
+  await js("advance(.4);draw()");
+  assert.deepEqual(await js('[points,crashes,landedTricks,rampFlight,mode,panel.hidden]'),[450,0,1,false,'run',true]);
   await inspect('late');
   await js("start();advance(0.2);jump();advance(0.2);jump('cross')");
   assert.equal(await js('altitude>0 && !trick'),true,'No tricks on short jumps');
   await js("start();crashes=2;score=gates.length;finishRun()");
   assert.equal(await js("go.textContent"),'Try again','Two falls prevent progression');
+}
+async function comboTiming() {
+  const times = await js(`[30,60,120].flatMap(fps=>['flip','cross'].flatMap(a=>
+    ['flip','cross'].flatMap(b=>[.15,.72,.75,.95,.97,1.3].map(at=>{
+      start();
+      while (z<21 && !rampFlight) step(1/120);
+      let first=false,second=false;
+      for (let frame=0;frame<fps*1.6;frame++) {
+        const t=frame/fps;
+        if(!first && t>=.04) { jump(a);first=true; }
+        if(!second && t>=at) { jump(b);jump(b);second=true; }
+        step(1/fps);
+      }
+      const secondStart = Math.max(Math.ceil(.04*fps)/fps + tricks[a].length, Math.ceil(at*fps)/fps);
+      const expected = secondStart + tricks[b].length <= 1.38 ? 2 : 1;
+      return {fps,a,b,at,expected,landedTricks,crashes,mode};
+    }))))`);
+  assert.deepEqual(times.filter(r=>r.landedTricks!==r.expected || r.crashes || r.mode!=='run'),[]);
+}
+async function interruptCombo() {
+  await view(1280,720,false);
+  await js("ready(0);start();while(z<21 && !rampFlight)step(1/120);advance(.12);jump();jump('cross');advance(.68);draw()");
+  assert.equal(await js("trick.kind"),'cross');
+  const before=await js("[time,z,airPoints]");
+  const other=await send('Target.createTarget',{url:'about:blank'});
+  try {
+    for (let i=0;i<50 && (await js('mode'))!=='paused';i++)
+      await new Promise(ok=>setTimeout(ok,10));
+    assert.equal(await js("mode==='paused' && !$('#resume').hidden"),true);
+    await js('advance(2)');
+    assert.deepEqual(await js('[time,z,airPoints]'),before);
+  } finally {
+    await send('Page.bringToFront');
+    await send('Target.closeTarget',{targetId:other.targetId});
+  }
+  await inspect('focus-pause');
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',x:340,y:413,button:'left',clickCount:1,buttons:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:340,y:413,button:'left',clickCount:1});
+  await js('advance(.8);draw()');
+  assert.deepEqual(await js('[mode,landedTricks,points,crashes,z>45]'),['run',2,1050,0,true]);
 }
 async function rampRoutes() {
   const runs=await js(`slopes.map((s,i)=>{
@@ -353,13 +404,21 @@ async function airControl() {
 async function looksAndStars() {
   await view(390,844,true,2);
   await js('ready(0)');
-  for (const style of ['glacier','polar']) {
-    if (style==='polar') await tap('#style');
-    assert.equal(await js('night'),style==='polar');
+  for (const style of ['survey','scope','press','club','ink']) {
+    if (style!=='survey') await tap('#next');
+    assert.equal(await js('look.id'),style);
+    await inspect(style+'-ready');
     await js('start();advance(0.35);target=3;advance(.15);draw()');
     await inspect(style+'-run');
+    assert.equal(await js("project(0,z+40)[1]<H*.3 && project(0,z)[1]>H*.68"),true,'High camera shows the approach');
+    await js("start();while(z<21 && !rampFlight) step(1/120);jump('flip');jump('cross');for(let i=0;i<48;i++){step(1/30);draw()}");
+    assert.equal(await js("landedTricks===2 && !crashes && z>40"),true);
     await js('ready(0)');
   }
+  await tap('#next');
+  assert.equal(await js('look.id'),'survey');
+  await tap('#previous');
+  assert.equal(await js('look.id'),'ink');
   const ratings=await js(`[[1,8,1],[0,9,1],[0,10,0],[0,10,1],[2,10,2]].map(([falls,g,tricks])=>{
     start();
     crashes=falls;score=g;landedTricks=tricks;points=2600;time=18.41;
@@ -407,7 +466,7 @@ async function threeStarRuns() {
 async function realTime() {
   await view(320,568,true,2);
   await loadPage(true);
-  assert.equal(await js('night && stars.every(n=>n===3)'),true,'Remember the selected look and best ratings');
+  assert.equal(await js("look.id==='ink' && stars.every(n=>n===3)"),true,'Remember the selected look and best ratings');
   await tap('#course');
   await tap('#goal button:nth-child(5)');
   await inspect('narrow');
@@ -449,6 +508,17 @@ async function desktop() {
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:' '});
   await new Promise(ok=>setTimeout(ok,160));
   assert.equal(await js('altitude>0'),true);
+  await js(`ready(0);start();
+    while(z<21 && !rampFlight) step(1/120);
+    jump('cross');jump('flip');
+    for(let i=0;i<76;i++) step(1/120);
+    window.dispatchEvent(new Event('blur'))`);
+  assert.deepEqual(await js('[mode,trick.kind]'),['paused','flip']);
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',x:628,y:355,button:'left',clickCount:1,buttons:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:628,y:355,button:'left',clickCount:1});
+  for(let i=0;i<80 && !(await js('landedTricks===2 && z>44'));i++)
+    await new Promise(ok=>setTimeout(ok,35));
+  assert.deepEqual(await js('[mode,landedTricks,crashes,z>44]'),['run',2,0,true]);
 }
 async function test() {
   const {targetId} = await send('Target.createTarget',{url:'about:blank'});
@@ -482,6 +552,8 @@ async function test() {
   await keyboardCourses();
   await obstacleTests();
   await freestyle();
+  await comboTiming();
+  await interruptCombo();
   await rampRoutes();
   await airControl();
   await looksAndStars();
@@ -490,7 +562,7 @@ async function test() {
   await realTime();
   await desktop();
   assert.deepEqual(errors,[]);
-  console.log('Passed day/night, 0-3 stars, centered results, touch, HUD, air control, jump scoring, collisions, progression, combos, late landings, reload and desktop controls');
+  console.log('Passed five looks, overhead camera, stars, touch, HUD, air steering, jump scoring, collisions, progression, 72 combo timings, focus loss, reload and desktop controls');
 }
 const timer=setTimeout(()=>{ chrome.kill(); process.exit(1); },60000);
 test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
