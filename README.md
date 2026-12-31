@@ -2,14 +2,14 @@
 
 Open [index.html](index.html) in a current phone or desktop browser. The game fills the window and runs offline. The artwork, courses and controls are all in that file.
 
-![The same turn on Sun Bowl in Field Notes, Echo, Off Piste, Club 76 and Detention.](concepts/five-lines.jpg)
+![Five downhill maps from the lakeshore at Sun Bowl to the village at Last Light.](concepts/field-notes.jpg)
 
-The camera looks down the slope from above the skier. Tap the arrows beside **Field Notes** or tap the name itself to change the artwork before a run. All five looks share the same courses and records. The browser remembers your choice.
+Follow the red trail through the numbered flags. It splits at forks and runs over jumps. The marks on the brown contour lines show elevation in metres.
 
 ## Ski with one thumb
 
 1. Tap to start. Drag left or right anywhere on the snow. Keep your thumb below the skier to see the next gate.
-2. Swipe up to jump rocks, logs and rolling snowballs. Line up the turn before takeoff. You can make small corrections in the air. Always steer around trees.
+2. Swipe up to jump rocks, logs and rolling snowballs. Line up the turn before takeoff. You can make small corrections in the air. Steer around trees marked with a red band.
 3. Ski onto a striped ramp to take off. Swipe up for a flip or down to cross your skis. The dial counts down the seconds until you land.
 4. Swipe up and back down just after takeoff to link both tricks. If the second trick would run past touchdown, the skier skips it and keeps the first.
 5. Tap pause to take a break or restart. Switching tabs or rotating the phone pauses the run, even mid-flip. Tap or drag anywhere on the slope to pick up where you left off.
@@ -45,6 +45,6 @@ Tap the slope name to choose a run and see your best rating. Earn at least one s
 
 ## Project files
 
-1. See [Field Notes in play](gameplay.jpg) or read the [art notes](concepts/mobile-art.md) for all five looks and the earlier studies.
+1. See [Sun Bowl in play](gameplay.jpg), the [slope picker](concepts/slopes.jpg) and the [Field Notes drawings](concepts/mobile-art.md).
 2. The [original demo clip](preview.mp4) shows the first version. The [hosted demo](https://goesmad.cc/paper-peaks/) is maintained separately.
-3. Run `node tests/browser.cjs` from the project folder with Node.js 24 and Chrome installed. Set `CHROME` to the browser executable if needed. The test uses an isolated profile in `.chrome-test`. It checks all five looks, phone layouts, touch, mouse and keyboard input, air steering, 72 trick timings, switching tabs mid-combo, falls, rotation, replay, saved records and three-star runs on every slope.
+3. Run `node tests/browser.cjs` from the project folder with Node.js 24 and Chrome installed. Set `CHROME` to the browser executable if needed. The test uses an isolated profile in `.chrome-test`. It checks all five maps, phone layouts, touch, mouse and keyboard input, air steering, 72 trick timings, switching tabs mid-combo, falls, rotation, replay, saved records and three-star runs on every slope.

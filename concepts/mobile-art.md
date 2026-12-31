@@ -1,10 +1,22 @@
 # PaperPeaks mobile art
 
-## Playable artwork
+## Field Notes
 
-The [five screenshots](five-lines.jpg) show the same turn on Sun Bowl. Each one comes from the game running in Chrome at a phone's aspect ratio. The browser draws the entire slope, skier and shadows from [index.html](../index.html).
+The [five maps](field-notes.jpg) share the same ink, lettering and numbered flags. Each course has its own landmarks. The [slope picker](slopes.jpg) uses small drawings of those places.
+
+1. **Sun Bowl** follows the edge of a lake past jetties, little boats and wooded islands.
+2. **Pine Run** cuts through thick firs with clearings around the cabins.
+3. **Knife Edge** runs between grey ridges. Closely spaced contours and hatched rock faces mark the steep sides.
+4. **Twin Pass** splits beside two channels with wooden bridges.
+5. **Last Light** winds between village roofs and church towers on peach-coloured snow.
+
+The browser draws the maps from [index.html](../index.html). The contour lines stay fixed to the terrain while you turn. The game reuses small drawings of the firs and crags to keep the busiest stretches moving smoothly. Flags and hazards are drawn over the scenery so they stay visible. A red band marks every tree you can hit.
 
 Keep the camera high enough to see the landing. Use the turns, ski tracks and course markings to give each look its character. Skip stock mountain illustrations and scenic backdrops. Compare changes at phone size with a gate, ramp and obstacle in view.
+
+## Earlier playable studies
+
+The [five earlier styles](five-lines.jpg) show the same turn on Sun Bowl. Field Notes became the basis for the current game.
 
 1. **Field Notes** follows a dotted route across a survey map. Elevation labels sit between the contour lines.
 2. **Echo** shows the skier at the center of a radar sweep. Bright marks pick out the gates among clusters of trees.

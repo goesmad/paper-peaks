@@ -15,7 +15,7 @@
         color: white;
         font: 650 16px/1.35 system-ui, sans-serif;
         font-variant-numeric: tabular-nums;
-        background: #badcfb;
+        background: #fff9e9;
         user-select: none;
         -webkit-user-select: none;
         overscroll-behavior: none;
@@ -40,7 +40,7 @@
         background: var(--wash), linear-gradient(var(--sheet), transparent min(144px,22%));
       }
       [data-state="ready"]::before {
-        --fade: 135px;
+        --fade: min(119px,23dvh);
         background: var(--wash), linear-gradient(var(--sheet),transparent 22%,transparent 82%,var(--sheet));
       }
       main:is([data-state="end"],[data-state="choose"])::before {
@@ -83,17 +83,12 @@
         text-shadow: 0 0 5px var(--sheet), 0 1px 2px var(--sheet);
       }
       #course, #bank, #actions button, h2, #result, #points, #final-points {
-        font: italic 1000 clamp(20px,7cqw,32px)/1.07 'Arial Black', Arial, system-ui, sans-serif;
-        letter-spacing: -.035em;
+        font: italic bold clamp(20px,7cqw,32px)/1.07 Georgia, 'Times New Roman', serif;
+        letter-spacing: -.025em;
       }
       #course { display: flex; align-items: center; gap: 10px; padding-inline: 5px; text-shadow: inherit; }
-      [data-state="ready"] header {
-        grid-template-columns: auto auto;
-        justify-content: center;
-        align-items: center;
-        column-gap: 12px;
-      }
-      [data-state="ready"] #looks { grid-column: 1 / -1; }
+      [data-state="ready"] header { gap: 0; }
+      #score, #hint, #goal, #bank small, #resume { font-family: Georgia, serif; font-weight: bold; }
       #course::after {
         content: '';
         width: 8px;
@@ -106,27 +101,20 @@
         position: absolute;
         top: 0;
         right: 4px;
-        border-radius: 50%;
+        border-radius: 53% 46% 52% 47%;
         background: var(--pen);
         color: var(--sheet);
         display: grid;
         place-items: center;
       }
-      #looks { display: none; }
-      [data-state="ready"] #looks {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        order: -1;
-        font: 800 14px/1 ui-monospace, monospace;
-        text-transform: uppercase;
+      #course { font-size: clamp(24px, 8cqw, 34px); }
+      #course::before {
+        content: attr(data-number);
+        color: var(--accent);
+        font: italic bold .7em Georgia, serif;
+        transform: rotate(-7deg);
+        border-bottom: 2px solid;
       }
-      #style { text-transform: inherit; letter-spacing: .04em; }
-      [data-look="survey"] :is(#course, #actions button, #points, h2, #final-points, #result) { font-family: Georgia,serif; }
-      [data-look="scope"] :is(#course, #actions button, #points, #bank, #score, #result, h2, #final-points) { font-family: monospace; font-style: normal; }
-      [data-look="press"] :is(#points, #course) { transform: rotate(-5deg); }
-      [data-look="ink"] :is(#points, #course, #actions button, h2, #final-points) { font-family: 'Segoe Print', 'Bradley Hand', cursive; }
-      #next, #previous { font: bold 26px/1 Arial; }
       #resume {
         position: absolute;
         top: calc(var(--top) + 82px);
@@ -183,7 +171,7 @@
         transform: translateX(-50%);
         width: min(10.5dvh, 96px);
         height: auto;
-        filter: drop-shadow(0 3px 5px #051c3e33);
+        filter: drop-shadow(-1px 2px 0 #19393433);
       }
       #result {
         position: absolute;
@@ -202,8 +190,6 @@
         font-size: clamp(14px, 4.5cqw, 20px);
       }
       #result.miss { background: #b12237; color: white; }
-      [data-look="scope"] #result.air strong { color: #842e05; }
-      [data-look="club"] #result { border-radius: 22px; }
       #result.air strong { color: var(--shine); font-size: 1.18em; }
       section {
         position: absolute;
@@ -241,7 +227,7 @@
       #final-points small { font-size: .52em; }
       #goal { font-size: clamp(14px, 4cqw, 17px); white-space: pre-line; margin: 6px auto 18px; }
       #goal button {
-        padding: 0 12px;
+        padding: 0 8px;
         margin: 3px auto;
         width: 100%;
         display: flex;
@@ -251,6 +237,22 @@
         border-radius: 3px;
       }
       #goal button span { font-size: .9em; }
+      #goal button svg {
+        width: clamp(32px, 11cqw, 44px);
+        height: 40px;
+        stroke: var(--pen);
+        fill: var(--sheet);
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        stroke-width: 1.6;
+        flex-shrink: 0;
+      }
+      @media (min-height: 551px) {
+        #goal button span:last-child { margin-left: auto; }
+        .choose h2 { margin-bottom: 12px; }
+        #goal button { min-height: 52px; }
+        .choose #actions { width: 65%; margin: auto; }
+      }
       #goal button .rating { font-size: 1em; color: var(--accent); }
       #goal button[aria-current] { background: color-mix(in srgb, var(--pen) 11%, transparent); }
       h2 { font-size: clamp(24px, 7.8cqw, 35px); margin: 0; }
@@ -272,19 +274,9 @@
         min-height: 58px;
         touch-action: none;
       }
-      [data-look="survey"] :is(#go, #result) {
+      :is(#go, #result) {
         clip-path: polygon(0 6%,98% 0,100% 92%,2% 100%);
       }
-      [data-look="scope"] :is(#go, #result) {
-        clip-path: polygon(0 25%,7% 0,100% 0,100% 75%,93% 100%,0 100%);
-      }
-      [data-look="press"] #go {
-        color: #ffe425;
-        clip-path: polygon(0 8%,91% 0,100% 15%,94% 97%,2% 90%,4% 66%);
-      }
-      [data-look="press"][data-state="ready"] #go { transform: rotate(-3deg); }
-      [data-look="club"] #go { border-radius: 34px; }
-      [data-look="ink"] #go { border-radius: 61% 45% 60% 48%; }
       #hint { color: var(--pen); margin: 10px 0 0; font-size: clamp(13px,3.8cqw,16px); text-shadow: 0 0 4px var(--sheet); }
       #result:empty, h2:empty, #goal:empty, section.end #hint, section.choose :is(#stars,#final-points),
       main:not([data-state="end"]) :is(#stars,#final-points),
@@ -313,11 +305,8 @@
         #course { font-size: 16px; gap: 5px; }
         #course::after { width: 5px; height: 5px; }
         #pause, #restart { right: 0; min-height: 44px; min-width: 44px; }
-        [data-state="ready"] #looks { font-size: 11px; }
-        #resume { top: calc(var(--top) + 50px); }
-        #previous, #next { min-width: 44px; }
-        #style { letter-spacing: 0; }
-        [data-state="ready"] header { column-gap: 3px; }
+        [data-state="ready"] header { grid-template-columns: auto auto; justify-content: center; align-items: center; }
+        [data-state="ready"] #course::before { display:none; }
         [data-state="ready"] #course { font-size: 13px; gap: 3px; min-height: 44px; }
         [data-state="ready"] #score { padding: 0; gap: 2px; font-size: 12px; }
         #restart { left: 0; right: auto; }
@@ -348,6 +337,7 @@
           justify-content: center;
         }
         #goal button .rating { font-size: 10px; }
+        #goal button svg { display: none; }
       }
     </style>
   </head>
@@ -359,11 +349,6 @@
         <button id="course" title="Choose slope" aria-expanded="false">
           <span id="name"></span>
         </button>
-        <nav id="looks" aria-label="Course artwork">
-          <button id="previous" aria-label="Previous look">‹</button>
-          <button id="style" title="Next look"></button>
-          <button id="next" aria-label="Next look">›</button>
-        </nav>
         <div id="bank"><span id="points">0</span><small>pts</small></div>
         <div id="score">
           <svg viewBox="0 0 24 32" aria-hidden="true">
@@ -391,6 +376,35 @@
       </section>
       </div>
       <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="lake" viewBox="0 0 48 44">
+          <path fill="#ce5a2e" d="M7 31L42 28 34 36 12 37ZM22 3V9L12 6Z"/>
+          <path d="M22 8L21 27 5 29ZM24 11L39 25 25 26Z"/>
+          <path fill="none" stroke="#387977" d="M2 37Q8 35 14 38T30 37 46 36M10 41L22 40M30 40L38 39"/>
+        </symbol>
+        <symbol id="wood" viewBox="0 0 48 44">
+          <path d="M13 38V28M32 36V30M3 39L20 37 26 38 44 36"/>
+          <path fill="#73a582" d="M12 12L5 23 9 22 2 34 15 31 23 33 16 22 20 24Z"/>
+          <path fill="#32614e" d="M30 2L22 16 25 16 19 24 24 23 17 33 32 30 45 32 38 22 42 23 35 14 38 15Z"/>
+          <path d="M30 3L22 16 30 12 37 15ZM22 22L30 17 39 22 32 21 29 24Z"/>
+        </symbol>
+        <symbol id="peaks" viewBox="0 0 48 44">
+          <path fill="#91aaad" d="M1 36L12 12 17 18 26 4 46 35 28 33 19 37Z"/>
+          <path d="M6 26L12 12 17 18 26 4 39 24 32 21 33 26 26 18 21 24 20 19 8 33 13 21Z"/>
+          <path d="M26 23L21 32M29 25L25 31M32 28L30 30M10 36L15 30"/>
+        </symbol>
+        <symbol id="river" viewBox="0 0 48 44">
+          <path fill="#6fbfca" stroke="#387977" d="M8 40C4 27 36 22 16 4L29 3C47 27 21 29 28 41"/>
+          <path fill="#f3bd76" d="M3 18L44 14 45 25 4 29Z"/>
+          <path d="M7 14L8 30M39 12L40 27M13 17L14 28M20 17L21 27M27 16L28 26M34 16L35 25"/>
+        </symbol>
+        <symbol id="village" viewBox="0 0 48 44">
+          <path fill="#ffdfa1" d="M5 38L6 21 36 19 42 25 42 36Z"/>
+          <path d="M11 21L11 12 19 12 20 21Z"/>
+          <path fill="#245847" d="M9 13L15 1 21 13Z"/>
+          <path fill="#dc4f2c" d="M2 26L10 16 37 16 45 25 34 25 30 20 26 26Z"/>
+          <path d="M6 22L10 16 29 16 25 22 19 21 14 24 12 21Z"/>
+          <path stroke-width="3" d="M13 30L13 33M20 30L20 32M31 36V30"/>
+        </symbol>
         <symbol id="star" viewBox="0 0 64 64">
           <path stroke-linejoin="round" d="M32 4 41 22 62 25 47 39 51 60 32 50 13 60 17 39 2 25 23 22Z"/>
         </symbol>
@@ -426,6 +440,7 @@
         target = null,
         drag = null;
       const keys = new Set(),
+        scenery = [],
         course = [],
         gates = [],
         tracks = [];
@@ -443,44 +458,15 @@
         ctx.closePath();
         ctx.fill();
       }
-      const poly = polygon.bind(null, c);
-      function line(col, w, ...p) {
-        c.beginPath();
-        c.strokeStyle = col;
-        c.lineWidth = w;
-        for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
-        c.stroke();
-      }
       function dot(col, x, y, r) {
         c.fillStyle = col;
         c.beginPath();
         c.arc(x, y, r, 0, Math.PI * 2);
         c.fill();
       }
-      const looks = [
-        { id:'survey', name:'Field Notes', sheet:'#fffae9', pen:'#193831', accent:'#e54023', blue:'#105882', trees:'#155046', bank:'#bfdab8' },
-        { id:'scope', name:'Echo', sheet:'#07191d', pen:'#a3fbd5', accent:'#ff9d4e', blue:'#68edff', trees:'#4dc7a6', bank:'#0e3434' },
-        { id:'press', name:'Off Piste', sheet:'#f5f2e7', pen:'#111013', accent:'#f40955', blue:'#19181a', trees:'#100f11', bank:'#cccac2' },
-        { id:'club', name:'Club 76', sheet:'#ffe9ca', pen:'#202d81', accent:'#e1361c', blue:'#202d81', trees:'#1b3177', bank:'#91b5ed' },
-        { id:'ink', name:'Detention', sheet:'#fffdf5', pen:'#193a92', accent:'#d52536', blue:'#173da5', trees:'#193a92', bank:'#d8e2f5' },
-      ];
-      let lookIndex = 0, look;
-      try { lookIndex = Math.max(0, looks.findIndex(s => s.id === localStorage.getItem('paperpeaks.look'))); } catch {}
-      function chooseLook(index) {
-        lookIndex = (index + looks.length) % looks.length;
-        look = looks[lookIndex];
-        const main = $('main');
-        main.dataset.look = look.id;
-        for (const key of ['sheet','pen','accent']) main.style.setProperty('--' + key, look[key]);
-        $('#style').textContent = look.name;
-        if (!slope) return;
-        lastSpeed = -1;
-        try { localStorage.setItem('paperpeaks.look', look.id); } catch {}
-        prepareSheet();
-        draw();
-      }
-      $('#previous').onclick = () => chooseLook(lookIndex - 1);
-      $('#style').onclick = $('#next').onclick = () => chooseLook(lookIndex + 1);
+      const look = { sheet:'#fff9e9', pen:'#193934', accent:'#df4425', blue:'#18688d' };
+      const {pen, sheet, accent, blue} = look;
+      for (const key of ['sheet','pen','accent']) $('main').style.setProperty('--' + key, look[key]);
       const pitch = 0.79;
       const upright = Math.sqrt(1 - pitch * pitch);
       function resize() {
@@ -499,11 +485,10 @@
         c.scale(D, D);
         prepareSheet();
       }
-      let halftone;
       function prepareSheet() {
-        const pen = bg.getContext('2d');
-        pen.fillStyle = look.sheet;
-        pen.fillRect(0, 0, bg.width, bg.height);
+        const paper = bg.getContext('2d');
+        paper.fillStyle = ['#fff9e9','#f6f7e9','#f5f6ef','#fbf9ed','#ffeede'][level];
+        paper.fillRect(0, 0, bg.width, bg.height);
         const tile = document.createElement('canvas');
         tile.width = tile.height = 192;
         const brush = tile.getContext('2d');
@@ -511,23 +496,12 @@
         const noise = () => (n = n * 16807 % 2147483647) / 2147483647;
         for (let i=0; i<6800; i++) {
           brush.fillStyle = noise() < .5 ? '#1d283c' : '#fff';
-          brush.globalAlpha = noise() * (look.id === 'press' ? .19 : .06);
+          brush.globalAlpha = noise() * .046;
           brush.fillRect(noise()*192, noise()*192, 1 + noise()*2, 1.4);
         }
-        pen.fillStyle = pen.createPattern(tile, 'repeat');
-        pen.fillRect(0, 0, bg.width, bg.height);
-        if (look.id === 'scope') {
-          pen.fillStyle = '#010d1866';
-          for (let i=0; i<bg.height; i+=5) pen.fillRect(0, i, bg.width, 1);
-        }
-        tile.width = tile.height = 8;
-        brush.fillStyle = look.pen;
-        for (const a of [2,6]) {
-          brush.beginPath();
-          brush.arc(a,a,1.35,0,Math.PI*2);
-          brush.fill();
-        }
-        halftone = c.createPattern(tile, 'repeat');
+        paper.fillStyle = paper.createPattern(tile, 'repeat');
+        paper.fillRect(0, 0, bg.width, bg.height);
+        c.lineCap = c.lineJoin = 'round';
       }
       // A pair of positions offers two routes through the same gate.
       const fork = [-4.3, 4.3];
@@ -535,21 +509,21 @@
       const lipOffset = 6;
       const slopes = [
         {
-          name: 'Sun Bowl', need: 8, half: 1.95, edge: 9.2, speed: 16, gap: [30, 25, 28, 27],
+          name: 'Sun Bowl', symbol: 'lake', need: 8, half: 1.95, edge: 9.2, speed: 16, gap: [30, 25, 28, 27],
           view: 0.46, ramps: [[0, 0.9], [3, -3.4], [7, -3.1]],
           line: [0, 4, -2, -5, 1, 5, 0, -5, 2, 0],
           obstacles: [[0, 'rock', 0], [1, 'log', 1], [3, 'ball', -1, 1], [4, 'rock', 2.6],
             [5, 'log', 1], [7, 'ball', -1, -1], [8, 'rock', 0]],
         },
         {
-          name: 'Pine Run', need: 12, half: 1.8, edge: 8.6, speed: 17, gap: [26, 22, 32, 24],
+          name: 'Pine Run', symbol: 'wood', need: 12, half: 1.8, edge: 8.6, speed: 17, gap: [26, 22, 32, 24],
           view: 0.65, ramps: [[1, -4.5], [5, 0.5], [9, 3.4], [12, 0]],
           line: [0, -4, -5, 2, 5, 2, -4, -2, 4, 5, -2, -5, 1, 0],
           obstacles: [[1, 'log', -4], [2, 'rock', 0], [3, 'ball', 3, -1], [5, 'log', -1],
             [6, 'rock', -3], [7, 'ball', 0, 1], [9, 'log', 1.5], [10, 'rock', -4], [12, 'log', 0]],
         },
         {
-          name: 'Knife Edge', need: 18, half: 1.6, edge: 8.3, speed: 18, gap: [23, 25, 28, 19, 26],
+          name: 'Knife Edge', symbol: 'peaks', need: 18, half: 1.6, edge: 8.3, speed: 18, gap: [23, 25, 28, 19, 26],
           view: 0.24, ramps: [[0, 1], [4, 3], [9, 3.5], [14, -3], [18, -1.5]],
           pines: [[0, 1], [9, 3.5]],
           line: [0, 4, -2, -5, 2, 5, 0, -5, 2, 5, -2, -5, 1, 5, -2, -5, 1, 5, -2, 0],
@@ -558,7 +532,7 @@
             [14, 'ball', -3, 1], [16, 'log', 3], [18, 'ball', 0, -1]],
         },
         {
-          name: 'Twin Pass', need: 14, half: 1.7, edge: 9.1, speed: 19, gap: [32, 24, 28, 30],
+          name: 'Twin Pass', symbol: 'river', need: 14, half: 1.7, edge: 9.1, speed: 19, gap: [32, 24, 28, 30],
           view: 0.76, ramps: [[1, 4], [4, -2.7], [7, -4], [10, 3], [12, 4]],
           pines: [[4, -2.7], [10, 3]],
           line: [0, fork, fork, 0, fork, 4, 1, fork, -4, -1, fork, 0, fork, fork, 0],
@@ -568,7 +542,7 @@
             [12, 'log', 4], [13, 'ball', 0, -1]],
         },
         {
-          name: 'Last Light', need: 20, half: 1.55, edge: 8.4, speed: 20, gap: [26, 28, 22, 28],
+          name: 'Last Light', symbol: 'village', need: 20, half: 1.55, edge: 8.4, speed: 20, gap: [26, 28, 22, 28],
           view: 0.55, ramps: [[0, -1], [4, 1.6], [7, -4], [11, 3.2], [15, 3.4], [18, 1]],
           pines: [[4, 1.6], [11, 3.2], [15, 3.4], [18, 1]],
           line: [0, -4, 2, fork, 0, 5, -2, -5, fork, -1, 5, fork, 0, -5, 1, 5, -2, fork, 0, 4, -3, 0],
@@ -646,24 +620,12 @@
           course.push({ type: 'tree', a, d: gates[i].d + 26, size: 0.93 });
         }
         ramps = slope.ramps.map(([i, a]) => ({ type: 'ramp', a, d: gates[i].d + lipOffset }));
-        course.push(...ramps);
         finish = d + 18;
         course.push({ type: 'finish', d: finish, a: 0 });
-        for (const [a, distance] of [[-8, 32], [7, 44], [-1, 61], [17, 74], [-15, 80]]) {
-          course.push({ type: 'lodge', a, d: finish + distance });
-        }
-        for (let d = -10; d < finish + 150; d += 4) {
-          for (const side of [-1, 1]) {
-            course.push({ type: 'tree', a: side * (slope.edge + Math.sin(d / 28) * 0.7 + rand() * 4),
-              d: d + rand() * 3, size: 0.7 + rand() * 0.65 });
-            course.push({ type: 'tree', a: side * (14 + rand() * 24),
-              d: d + rand() * 4, size: 0.9 + rand() * 0.95 });
-          }
-          for (let i = 0; i < 6; i++)
-            course.push({ type: 'snow', a: rand() * 28 - 14, d: d + rand() * 4, size: rand() });
-        }
+        sketchValley();
+        scenery.sort((a,b) => b.d-a.d);
         course.sort((a, b) => b.d - a.d);
-        hazards = course.filter(o => o.radius || (o.type === 'tree' && Math.abs(o.a) < 8)).reverse();
+        hazards = course.filter(o => o.radius || o.type === 'tree').reverse();
       }
       function project(a, d) {
         const depth = d - z;
@@ -674,7 +636,7 @@
         c.save();
         c.translate(X,Y);
         c.rotate(angle);
-        c.font = 'bold ' + size + 'px ' + (look.id === 'press' || look.id === 'club' ? 'Arial Black, Arial' : 'monospace');
+        c.font = 'italic bold ' + size + 'px Georgia, serif';
         c.textAlign = 'center';
         c.textBaseline = 'middle';
         c.fillStyle = color;
@@ -685,125 +647,147 @@
         const outside = side < 0 ? -W : W*2;
         poly(fill, ...coords, outside,H*2, outside,coords[1]);
       }
-      function terrain() {
-        const {id,pen,sheet,bank,accent} = look;
-        const far = Math.ceil((z + 104)/2)*2;
-        const near = z - camera*.28;
-        const period = slope.view*20;
-        // Anchor each line to the snow so it stays still as the camera moves.
-        if (id === 'ink' || id === 'scope' || id === 'survey') {
-          const grid = id === 'ink' ? 1.95 : id === 'scope' ? 5 : 10;
-          const rule = id === 'ink' ? '#95b2e0a1' : id === 'survey' ? '#367c7757' : '#6edace2e';
-          for (let d=Math.ceil(far/grid)*grid;d>=near-grid;d-=grid) {
-            const [,Y] = project(0,d);
-            line(rule,.75,0,Y,W,Y);
-          }
-          if (id === 'ink') {
-            for (const a of [-6.6,-6.45])
-              line('#e9455299',1,...project(a,far).slice(0,2),...project(a,near).slice(0,2));
-          } else {
-            for (let a=-45;a<=45;a+=grid)
-              line(rule,.8,...project(a,far).slice(0,2),...project(a,near).slice(0,2));
-          }
-        }
-        for (const side of [-1,1]) {
-          const edge = [], rim = [], rocks = [];
-          for (let d=far;d>near-2;d-=1) {
-            const wiggle = Math.sin(d*.13+period) + .58*Math.sin(d*.31 + side) + .22*Math.cos(d*.59);
-            const base = slope.edge - 1 + .85*Math.sin(d*.07+side) + wiggle * .62;
-            const rough = Math.sin(d*76+side)*.25 + .16*Math.cos(d*7);
-            const cut = base + (id === 'press' ? rough : 0);
-            edge.push(...project(side*cut,d).slice(0,2));
-            rim.push(...project(side*(cut+1.25+.55*Math.sin(.23*d)),d).slice(0,2));
-            rocks.push(...project(side*(cut+2.7+wiggle),d).slice(0,2));
-          }
-          if (id === 'survey') {
-            band(side,edge,bank);
-            band(side,rim,'#9cc9aa');
-            band(side,rocks,'#c7dfbb');
-            line('#599d76',1,...edge);
-            for (let n=-2;n<=12;n++) {
-              const pts = [];
-              for (let d=far;d>=near-2;d-=1.4) {
-                const ridge = 6.8 + n*1.14 + 1.2*Math.sin(.091*d+period+side) +
-                  1.45*Math.cos(d*.165 + side + n*.25) + .36*Math.sin(d*.36+n*.4);
-                pts.push(...project(side*ridge,d).slice(0,2));
+      function bankAt(side,d) {
+        const bend = Math.sin(d*.12 + slope.view*20 + side) + .36*Math.cos(d*.35 + side);
+        if (!level && side<0) return 7.55 + 1.65*bend + 3.8*Math.max(0, Math.sin(d*.085 - 2.5));
+        return slope.edge - .75 + bend*.78 + .74*Math.sin(.066*d + side);
+      }
+      // Only marked trees belong to the slalom. Firs beside the trail never catch a ski.
+      function sketchValley() {
+        const place = (type,a,d,size=1) => scenery.push({type,a,d,size});
+        scenery.length=0;
+        for (let d=-18;d<finish+106;d+=3) {
+          for (const side of [-1,1]) {
+            const edge = bankAt(side,d);
+            const trees = side<0 && !level ? 0 : [3,7,0,2,2][level];
+            for (let j=0;j<trees;j++) {
+              const u = d + rand()*3;
+              const a = edge + (j ? 1 + rand()**1.5*21 : rand()*2.5);
+              if ((level===3 && a<edge+4.4) || (level===4 && Math.sin(u*.17+side)>.18)) continue;
+              if (level===1 && side>0 && a<12 && Math.abs(u%62-21)<4) continue;
+              if (!j && level!==1 && Math.cos(d*.22+side)>.5) continue;
+              place('fir',side*Math.max(a,8.48),u,(.55+rand()*.88)*(level===1?1.29:1));
+            }
+            if (level===2) {
+              for(let j=0;j<4;j++) {
+                if(rand()<(j ? .25 : .41)) continue;
+                place('crag',side*(Math.max(8,edge)+j*3.6+rand()*1.7),d+rand()*3,.63+rand()*.98);
               }
-              line(n % 4 ? '#b9793787' : '#ae6729bd', n%4 ? .8 : 1.3, ...pts);
             }
-          } else if (id === 'press') {
-            band(side,edge,bank);
-            band(side,edge,halftone);
-            band(side,rim,sheet);
-            band(side,rocks,pen);
-            line(pen,2,...edge);
-          } else if (id === 'club') {
-            band(side,edge,bank);
-            band(side,rim,accent);
-            band(side,rocks,pen);
-            line(sheet,5,...rim);
-          } else if (id === 'ink') {
-            line('#2b52b063',1.8,...edge);
-            line('#2b52b038',1,...rim);
-          } else {
-            band(side,edge,'#10504463');
-            line('#61e8aa66',1,...rim);
-            line('#61e8aa40',1,...rocks);
-          }
-        }
-        for (let d=Math.ceil(far/20)*20; d>near; d-=20) {
-          const sign = id==='ink' ? -1 : d%40 ? 1 : -1;
-          const [sx,sy,q]=project(sign*6.3,d);
-          if (id === 'survey') {
-            const label = (2380 + level*155 - d/2) + ' m';
-            c.save();
-            c.translate(sx,sy);
-            c.rotate(sign*-.87);
-            c.fillStyle = sheet;
-            c.fillRect(-21,-6,42,12);
-            plotText(label,'#9a5522',10,0,0);
-            c.restore();
-          } else if (id === 'ink') {
-            const [px,py]=project(-7.65,d);
-            dot('#9196a7',px,py,q*.32);
-            dot('#d8d8dd',px+1,py+2,q*.27);
-          } else if (id === 'club') {
-            for(let i=0;i<3;i++) {
-              const a=sx+i*.46*q;
-              line('#ffac50',q*.22,a,sy,a-.6*q,sy+q);
+            if (level===4 && Math.sin(d*.17+side)>.22 && d%6===0 && (side>0 || Math.abs(d%62-21)>6)) {
+              place('lodge',side*(Math.max(7.7,edge)+1.4+rand()),d,.88+rand()*.4);
+              place('lodge',side*(edge+6+rand()*6),d+rand()*4,.8+rand()*.6);
             }
-          } else if (id === 'press') {
-            for (let n=0;n<6;n++) line(pen,3,sx+n*4,sy,sx+n*4-7,sy+13);
           }
+          for(let j=0;j<5;j++) place('snow',rand()*16-8,d+rand()*3,rand());
         }
-        if (id === 'scope') {
-          const [sx,sy,scale] = project(x,z);
+        for (let d=21;d<finish;d+=62) {
+          if (!level) {
+            place('jetty',-bankAt(-1,d),d);
+            place('island',-14-rand()*5,d+13,1.3);
+            place('sail',-bankAt(-1,d+29)-2.4,d+29,.8+rand()*.45);
+            place('lodge',bankAt(1,d+7)+1.4,d+7,1.28);
+          }
+          if (level===1) place('lodge',9.4,d,1.23);
+          if (level===3) {
+            place('bridge',-bankAt(-1,d)-1.9,d);
+            place('bridge',bankAt(1,d+25)+1.9,d+25);
+            place('island',bankAt(1,d+4)+2.2,d+4,.56);
+            place('island',-bankAt(-1,d+32)-2.2,d+32,.62);
+          }
+          if (level===4) place('church',-Math.max(9,bankAt(-1,d)+1),d,1.16);
+        }
+        for (const [a,d] of [[-8,20],[7,28],[-1,39],[17,48],[-15,56]])
+          place('lodge',a,finish+d,1.5);
+      }
+      function terrain() {
+        const far=Math.ceil(z+104), near=Math.floor(z-camera*.28);
+        for(let d=Math.floor(far/10)*10;d>=near;d-=10) {
+          const [,Y]=project(0,d);
+          line('#367c7726',.82,0,Y,W,Y);
+        }
+        for(let a=-45;a<=45;a+=10)
+          line('#367c7726',.82,...project(a,far).slice(0,2),...project(a,near).slice(0,2));
+        for (const side of [-1,1]) drawBank(side,near,far);
+        for(let d=Math.floor(far/20)*20;d>near;d-=20) {
+          const sign = d%40 ? 1 : -1;
+          const [sx,sy,q]=project(sign*5.95,d);
+          const label = String(2380 + level*155 - d/2);
           c.save();
           c.translate(sx,sy);
-          for (let i=1;i<=5;i++) {
-            const r = i * scale*4;
-            c.strokeStyle = '#57e9b63b';
-            c.beginPath();
-            c.lineWidth = 1;
-            c.arc(0,0,r,0,Math.PI*2);
-            c.stroke();
-            for(let j=0;j<60;j++) {
-              const a=j*Math.PI/30;
-              const len=j%5?2:6;
-              line('#75edbe62',1,Math.cos(a)*r,Math.sin(a)*r,Math.cos(a)*(r+len),Math.sin(a)*(r+len));
-            }
-          }
-          c.rotate(reduced.matches ? -.95 : time*1.26-.95);
-          for (let i=0;i<10;i++) {
-            c.rotate(.034);
-            poly('#4dffc008',0,0,H,0,H,-H*.034);
-          }
-          line('#4cf5afab',1.2,0,0,H,0);
+          c.rotate(-sign*1.05);
+          c.font = 'italic bold '+clamp(q*.73,9,14)+'px Georgia, serif';
+          c.textAlign='center';
+          c.lineWidth=4;
+          c.strokeStyle=sheet;
+          c.strokeText(label,0,0);
+          c.fillStyle='#9a5522';
+          c.fillText(label,0,0);
           c.restore();
         }
       }
+      function drawBank(side,near,far) {
+        const shore = !level && side<0, stream = level===3;
+        const bank=[], rim=[], high=[], contour=[];
+        // Fixed samples keep the ink on the paper while the camera turns.
+        for(let d=far;d>=near;d-=.5) {
+          const ripple=Math.sin(d*.81+side)*.18 + Math.sin(d*3.1)*.056;
+          const a=bankAt(side,d)+ripple, b=1.1 + .68*Math.sin(d*.28+side);
+          const [sx,sy,q]=project(side*a,d);
+          bank.push(sx,sy);
+          rim.push(sx+side*q*b,sy);
+          const channel = stream ? .86*Math.cos(.18*d+side)+.44*Math.sin(.31*d):0;
+          high.push(sx+side*q*(2.9+b+channel),sy);
+          contour.push(sx-side*q*(.41+ripple),sy);
+        }
+        const moss=['#cee1b4','#9ac6a7','#bac9cd','#c1d9be','#f5cdad'][level];
+        const shade=['#aad0a8','#77ae94','#889ea7','#91c5b7','#e7a58b'][level];
+        if (stream || shore) {
+          band(side,bank,shore?'#8fd4cc':'#82cbdc');
+          band(side,rim,shore?'#64babd':'#4daaba');
+          line('#195e6e',1.25,...bank);
+          line('#fffcdfd4',1.8,...rim);
+          line('#498a8885',.8,...contour);
+          if(stream) {
+            band(side,high,moss);
+            line('#2d777d',1,...high);
+          }
+          for(let d=far;d>near;d--) {
+            const lane = bankAt(side,d)+1.65+Math.sin(d*15)*.85;
+            const [sx,sy,q]=project(side*lane,d);
+            const w=q*(.36+.23*Math.cos(d*11));
+            if(shore) {
+              for(let j=0;j<14;j++){
+                if(Math.cos(d*7+j*3)>.32) continue;
+                const px=sx-q*(j*3+Math.sin(d*4+j)*1.5);
+                if (px+w>0) line('#fffde5ae',1,px-w,sy,px,sy-1,px+w,sy+.2);
+              }
+            } else line('#ebffedbd',1.3,sx,sy,sx+side*.12*q,sy+w,sx,sy+w*1.6);
+          }
+        } else {
+          band(side,bank,moss);
+          band(side,rim,shade);
+          band(side,high,moss);
+          line('#3f735c7c',1,...bank);
+        }
+        const steep = level===2;
+        const color = steep ? '#627782' : level===4?'#b3573f':'#a35c26';
+        for(let n=0;n<(shore||stream?4:steep?21:15);n++) {
+          const pts=[];
+          for(let d=far;d>=near;d--) {
+            const phase=d*.135+slope.view*30+side;
+            const ridge = (steep?4.7:3.85) + n*(steep ? .64 : 1.04) + Math.sin(phase+n*.24)
+              + .51*Math.cos(d*.3+side+n*.14) + .65*Math.sin(d*.082+side) + .06*Math.sin(d*1.6+n*.9);
+            const [sx,sy]=project(side*ridge,d);
+            if((shore||stream)&&ridge>bankAt(side,d)-.6) {
+              if(pts.length>2) line(color+'62',.79,...pts);
+              pts.length=0;
+            } else pts.push(sx,sy);
+          }
+          if(pts.length>2) line(color+(n%4?'63':'99'),n%4 ? .77 : 1.1,...pts);
+        }
+      }
       function route() {
-        if (look.id !== 'survey' && look.id !== 'scope') return;
         c.save();
         c.lineCap = 'round';
         for (let i=Math.max(0,nextGate-1);i<Math.min(gates.length,nextGate+4);i++) {
@@ -814,9 +798,9 @@
           for (const a of from.lanes) for (const b of to.lanes) {
             if (from.lanes.length>1 && to.lanes.length>1 && a!==b) continue;
             const s = ramp && Math.abs(ramp.a-a)<2 ? ramp.a : a;
-            c.strokeStyle = look.id==='scope' ? '#57d5cb70' : '#d94a2e9e';
-            c.lineWidth = look.id==='scope' ? 1 : 2.4;
-            c.setLineDash(look.id==='scope' ? [6,6] : [.1,7]);
+            c.strokeStyle = '#d84b2a9c';
+            c.lineWidth = 2.1;
+            c.setLineDash([2.4,6.1]);
             c.beginPath();
             for(let j=0;j<=32;j++) {
               const t=j/32, u=1-t, d=from.d+(to.d-from.d)*t;
@@ -830,76 +814,160 @@
         }
         c.restore();
       }
-      function paintTree(o,q) {
-        const {id,trees,pen,sheet} = look;
-        const hazard = Math.abs(o.a)<8;
-        const ink = hazard ? pen : trees;
-        const variant = Math.sin(o.d*7);
-        const size = q*o.size;
-        c.scale(size,size);
-        c.lineJoin = c.lineCap = 'round';
-        if (id==='survey' || id==='ink') {
-          c.rotate(variant*(id==='ink'?.14:.06));
-          const width = id==='ink'?.083:.13;
-          line(ink,width,0,.37,0,-1.62);
-          for(let i=0;i<3;i++) {
-            const w=.34+i*.12+variant*.05;
-            const y=-1.63+i*.5;
-            if(id==='ink') {
-              line(ink,width,-w,y+.54,.05,y,w+.1,y+.61,-w*.82,y+.54);
-              for(let k=0;k<4;k++) line(ink,.04,-w*.62+k*.15,y+.52,-w*.35+k*.13,y+.32+variant*.08);
-            } else {
-              line(ink,width,-w,y+.45,0,y,w,y+.45);
-            }
+      function drawingTools(c) {
+        const poly = polygon.bind(null, c);
+        function line(col, w, ...p) {
+          c.beginPath();
+          c.strokeStyle = col;
+          c.lineWidth = w;
+          for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+          c.stroke();
+        }
+        function sketch(fill,width,...points) {
+          poly(fill,...points);
+          line(pen,width,...points,points[0],points[1]);
+        }
+        function paintTree(o) {
+          const hazard = o.type==='tree';
+          const k = Math.sin(o.d*7);
+          c.rotate(k*.09);
+          c.scale(1+.15*k,1-.09*k);
+          const foliage = hazard ? '#183c32' : k>.45 ? '#54996d' : k<-.4 ? '#255e50':'#387961';
+          poly(hazard?'#24463d57':'#33574e30',-.23,.16,-1.7,.45,-1.28,.6,.28,.16);
+          line(pen,.12,0,.18,.04,-1.67);
+          for(let i=2;i>=0;i--) {
+            const w=.43+i*.2+k*.08, h=-2.64+i*.76;
+            const sag=Math.sin(k*11+i)*.15;
+            sketch(foliage,.064,-.05+sag,h,-w*.46,h+.62,-w,h+1.06+sag,-w*.4,h+.94,
+              -.1,h+1.19,.13,h+1,.32*w,h+1.08,w,h+.97-sag,w*.51,h+.51);
+            poly(hazard?'#9bc7a2':sheet,-.04+sag,h+.02,-w*.89,h+.96+sag,-w*.24,h+.62,-.13,h+.8,.14,h+.49,w*.65,h+.7-sag);
+            line('#12382eb5',.045,-w*.28,h+.78,-w*.6,h+1);
           }
-        } else if (id==='scope') {
-          for (let i=0;i<15;i++) {
-            const a = i*2.39+variant;
-            const r = Math.sqrt(i)*.23;
-            c.fillStyle = i%2 ? '#36c6a9' : '#19765e';
-            c.fillRect(Math.cos(a)*r,Math.sin(a)*r-.34,.13,.14);
+          if(hazard) {
+            line(sheet,.39,-.68,-.46,.65,-.6);
+            line(accent,.24,-.68,-.46,.65,-.6);
           }
-          line(ink,.103,-.2,0,.2,0);
-          line(ink,.103,0,-.2,0,.2);
-          if(hazard) line('#fa6437',.18,-.6,.1,0,-1.47,.6,.1,-.6,.1);
-        } else if (id==='press') {
-          const col = hazard?pen:(variant<0 ? '#131213' : '#474444');
-          poly(col,-.9,.45,-.04,-2.36,.91,.27,.15,.13,.1,.76,-.07,.75,-.12,.15);
-          for (let j=1;j<=6;j++) {
-            const y = -2.35+j*.36;
-            line(sheet,.045,-j*.12,y,-.04,y-.38,.12*j,y-.07);
-          }
+        }
+        function crag(o) {
+          const k=Math.sin(o.d*3);
+          c.rotate(k*.28);
+          c.scale(1+.34*Math.cos(o.d),1+.45*k);
+          sketch('#f2f1e4',.05,-.86,.8,-.25,-.44,.26,-.96,.79,-2+k*.4,1.52,-1.43,
+            2.67,-.31,3.8,.89,2.1,.24,1.57,.51,.73,.11,.14,.53);
+          poly('#647e86',-.76,.71,.12,-.78,.79,-2+k*.4,.65,-.86,.84,-1,.21,.23);
+          poly('#889c9e',.76,-.8,1.31,-.17,1.53,.39,.66,.05,.22,.46);
+          line(pen,.045,.02,.28,.43,-.22,.84,-1.28,1.35,-.73,1.91,-.52);
+          for(let j=0;j<7;j++) line('#183635aa',.035,.25+j*.21,.19-j*.045,.65+j*.17,-.65-j*.023);
+        }
+        return {poly,line,sketch,paintTree,crag};
+      }
+      const {poly,line,sketch,paintTree}=drawingTools(c);
+      // Cache the little drawings repeated across the hillsides. Keep hazards sharp at any zoom.
+      const prints = new Map();
+      function hillside(o) {
+        const pine = o.type==='fir';
+        const variant = Math.floor(Math.abs(o.d*7))%16;
+        const key = pine ? variant : variant+16;
+        let stamp = prints.get(key);
+        const w=pine?4:8, h=pine?4.6:8;
+        if(!stamp) {
+          stamp=document.createElement('canvas');
+          stamp.width=Math.ceil(32*w);
+          stamp.height=Math.ceil(32*h);
+          const ctx=stamp.getContext('2d');
+          ctx.setTransform(32,0,0,32,64,32*(pine?3.5:4.5));
+          ctx.lineCap=ctx.lineJoin='round';
+          const tools=drawingTools(ctx);
+          if(pine) tools.paintTree({d:variant*1.25});
+          else tools.crag({d:variant*.95});
+          prints.set(key,stamp);
+        }
+        if(!pine && o.a<0) c.scale(-1,1);
+        c.drawImage(stamp,-2,pine?-3.5:-4.5,w,h);
+      }
+      function lodge(o) {
+        const roof = Math.sin(o.d*4)>.32 ? '#974d33' : Math.cos(o.d*7)>.49 ? '#306764' : accent;
+        c.rotate(Math.sin(o.d)*.29);
+        if(Math.cos(o.d)<0) c.scale(-1,1);
+        poly('#3f51453b',-1.6,-.33,1,.6,-1.5,1.4,-2.36,.71);
+        sketch('#ffe5ad',.078,-1.15,-1.23,1.22,-1.23,1.17,.54,-1.12,.62);
+        sketch('#93462d',.062,.45,-1.32,1.22,-1.1,1.17,.54,.42,.55);
+        line(pen,.27,-.55,.5,-.55,-.06);
+        for(let i=0;i<4;i++)line('#522311',.04,.56+i*.13,.43,.75+i*.13,-.11);
+        for(const a of [-.91,-.05,.74]) {
+          line(pen,.24,a,-.2,a,.04);
+          line('#ffcd56',.12,a,-.17,a,.01);
+        }
+        if(o.type==='church') {
+          sketch(sheet,.08,-.34,-1.25,-.31,-2.86,.32,-2.81,.39,-1.25);
+          sketch('#2d6760',.07,-.46,-2.69,.06,-4.21,.52,-2.72);
+          dot(pen,0,-2.31,.17);
+          dot(sheet,0,-2.31,.105);
+          line(pen,.05,.06,-4.61,.06,-4.07);
+          line(pen,.046,-.1,-4.41,.2,-4.41);
         } else {
-          line(ink,.16,0,.3,0,-.84);
-          dot(variant<-.35 ? '#08958a':'#314dbc',0,-.95,.85);
-          poly('#86cab9',-.82,-.7,0,-1.74,0,-.18);
-          line(sheet,.06,0,-.19,0,-1.3);
+          line(pen,.34,.56,-1.94,.56,-1.32);
+          line(sheet,.17,.56,-1.89,.56,-1.32);
         }
-        if (hazard) {
-          line(look.accent,.24,-.41,-.24,.42,-.31);
-          line(sheet,.069,-.41,-.24,.42,-.31);
+        sketch(roof,.086,-1.46,-.39,-.76,-1.56,1.25,-1.45,1.59,-.34,.33,-.43);
+        poly(sheet,-1.28,-.48,-.73,-1.51,1.12,-1.39,.67,-.99,.23,-1.08,-.14,-.74,-.77,-.78);
+        line(pen,.057,.69,-.39,1.18,-1.41,1.56,-.39);
+        line(sheet,.07,-1.06,.32,-.86,.3);
+      }
+      function island(o) {
+        const bank=[-2.7,.34,-1.34,-.81,.68,-1.05,1.95,-.43,2.52,.24,1.73,.63,-.46,.92,-1.78,.74];
+        line(sheet,.39,...bank,...bank.slice(0,2));
+        sketch('#adcb95',.084,...bank);
+        for(const [a,b,size] of [[-.27,-.32,1.21],[-1.42,.19,.83],[1.12,.14,.66]]) {
+          c.save();
+          c.translate(a,b);
+          c.scale(size,size);
+          paintTree(o);
+          c.restore();
         }
       }
-      function lodge(o,q) {
-        c.rotate(o.a*.046);
-        c.scale(q,q);
-        c.fillStyle=look.pen;
-        c.fillRect(-3,-2,6,4);
-        c.fillStyle=look.accent;
-        c.fillRect(-2.8,-1.8,5.6,1.7);
-        line(look.sheet,.15,-3,0,3,0);
-        c.fillRect(1,1,.65,1.5);
+      function sail() {
+        line('#fff9e9c2',.11,-1.23,.33,-2.16,.83,-3.39,.94);
+        line('#fff9e9ae',.06,-.88,.59,-2.27,1.25);
+        sketch('#944829',.086,-1.35,-.2,1.43,-.45,.72,.24,-1.01,.36);
+        line(pen,.096,-.04,.01,-.14,-3.22);
+        sketch(sheet,.07,-.19,-3.1,-.28,-.48,-1.57,-.33,-1.06,-1.41);
+        sketch('#f2c579',.065,.01,-2.53,1.25,-.68,.04,-.55);
+        poly(accent,-.2,-3.21,-.96,-3.06,-.17,-2.81);
       }
-      function gateMark(o) {
-        if (o.i!==nextGate || o.d<z) return;
+      function crossing(o) {
+        const jetty=o.type==='jetty';
+        c.rotate(jetty ? .27 : -.17);
+        if(jetty) {
+          c.translate(-1.32,0);
+          sketch('#e9572a',.072,-1.07,-1.5,-.32,-1.77,.57,-1.71,1.03,-1.35,.49,-1.04,-.48,-1.15);
+          line('#8d381d',.15,-.56,-1.4,.51,-1.37);
+          line(sheet,.11,-.39,-1.55,-.43,-1.29);
+          line(sheet,.1,.16,-1.61,.12,-1.19);
+          line(pen,.04,.99,-1.33,1.47,-.6);
+        }
+        const w=jetty ? 1.7 : 3.5;
+        sketch('#e6ba82',.08,-w,-.6,w,-.56,w,.65,-w,.58);
+        for(let j=-w+.3;j<w;j+=.31)line('#683a27',.039,j,-.56,j-.075,.56);
         for(const side of [-1,1]) {
-          const edge = o.a + side*slope.half;
-          for(let k=1;k<=3;k++) {
-            const d = o.d-k*1.35;
-            if (d<z) continue;
-            const [sx,sy,q]=project(edge,d),[tx,ty]=project(edge,d+.67);
-            line(look.pen+'80',q*.105,sx,sy,tx,ty);
-          }
+          line(pen,.095,-w,.52*side,w,.55*side);
+          for(let j=-w;j<=w;j+=w*.5) dot(pen,j,.54*side,.128);
+        }
+      }
+      function landmark(o,q) {
+        const size=q*o.size*(o.type==='tree' ? 1.27 : 1);
+        c.scale(size,size);
+        switch (o.type) {
+          case 'tree':
+            c.globalAlpha*=clamp(1+(o.d-z)/4,0,1);
+            paintTree(o);
+            break;
+          case 'fir': case 'crag': hillside(o); break;
+          case 'island': island(o); break;
+          case 'sail': sail(); break;
+          case 'lodge': case 'church': lodge(o); break;
+          case 'bridge': case 'jetty': crossing(o); break;
+          case 'snow': line('#456a642e',.043,0,0,.24,-.08,.38,.01); break;
         }
       }
       function kicker(ramp) {
@@ -910,20 +978,23 @@
           return [sx,sy-height*upright*q];
         }
         c.save();
-        const {id,pen,sheet,accent} = look;
         c.globalAlpha = clamp((90-remaining)/20,0,1);
-        const fill = id==='press' ? pen : id==='club' ? look.blue : sheet;
-        const arrow = id==='club' ? sheet : id==='ink' || id==='survey' ? pen : accent;
-        poly(fill,...point(-1.72,0),...point(1.72,0),...point(1.72,1),...point(-1.72,1));
-        line(pen,2,...point(-1.72,0),...point(-1.72,1),...point(1.72,1),...point(1.72,0));
-        line(pen+'70',1,...point(-1.72,0),...point(1.72,0));
-        for (const side of [-1,1]) {
-          const margin = 1.94*side;
-          for(let i=0;i<5;i++) line(arrow,3,...point(margin,i/5),...point(margin,i/5+.1));
+        const w = clamp(point(1,0)[0]-point(0,0)[0],10,40);
+        poly('#273f3936',...point(-1.68,.7),...point(-2.16,1,0),...point(1.46,1.24,0),...point(1.7,.74));
+        sketch('#f2c579',w*.08,...point(-1.72,0),...point(-1.66,.61),...point(-1.73,1),...point(1.72,1),
+          ...point(1.69,.55),...point(1.72,.02));
+        for(let i=1;i<9;i++) {
+          const t=i/9;
+          line('#84552a94',w*.033,...point(-1.68,t),...point(-.32,t-.017),...point(1.68,t+.007));
+          line(sheet,w*.045,...point(.74,t+.04),...point(1.43,t+.029));
         }
-        for(const t of [.32,.58]) {
-          poly(arrow,...point(-.89,t),...point(0,t+.12),...point(.89,t),...point(.89,t+.07),
-            ...point(0,t+.19),...point(-.89,t+.07));
+        for(const side of [-1,1]) {
+          line(sheet,w*.19,...point(1.49*side,.02),...point(1.48*side,.98));
+          for(let i=0;i<5;i++)line(accent,w*.18,...point(1.49*side,i/5+.02),...point(1.46*side,i/5+.1));
+        }
+        for(const t of [.22,.52]) {
+          line(pen,w*.19,...point(-.81,t),...point(.02,t+.18),...point(.84,t+.01));
+          line(pen,w*.083,...point(-.84,t-.04),...point(.02,t+.1),...point(.77,t-.02));
         }
         c.restore();
       }
@@ -934,81 +1005,66 @@
         c.globalAlpha = clamp((80 - finish + z) / 32, 0, 1);
         c.translate(X, Y);
         c.scale(q, q);
-        c.fillStyle = '#24445a';
+        c.fillStyle = pen;
         for (let i = -16; i < 16; i++) c.fillRect(i / 2, (i & 1) / 5, 0.5, 0.2);
         c.globalAlpha *= clamp((finish - z - 1) / 8, 0, 1);
         for (const side of [-1, 1]) {
-          line('#182f45', 0.12, side * 8, 0, side * 8, -4.7);
-          line('#df3924', 0.21, side * 8, -1, side * 8, -4.65);
+          line(pen, 0.12, side * 8, 0, side * 8, -4.7);
+          line(accent, 0.21, side * 8, -1, side * 8, -4.65);
         }
         c.fillStyle = '#fffdf0';
         c.fillRect(-8, -4.7, 16, 1);
-        c.fillStyle = '#24445a';
+        c.fillStyle = pen;
         for (let i = -16; i < 16; i++) c.fillRect(i / 2, -4.7 + (i & 1) / 2, 0.5, 0.5);
         c.restore();
       }
       function gate(o,q) {
-        const {id,pen,accent,blue,sheet}=look;
-        const r=slope.half*q;
         const col=o.i%2 ? blue : accent;
-        if (id==='press'||id==='club') {
-          const side=o.a>0 ? -1 : 1;
-          plotText(String(o.i+1).padStart(2,'0'),col,2.1*q,side*(r+2.9*q),-.7*q,-.2);
-        }
-        if (id==='scope') {
-          c.strokeStyle=col;
-          c.lineWidth=1.6;
-          c.setLineDash([3,5]);
-          c.beginPath();
-          c.moveTo(-r,0);c.lineTo(r,0);c.stroke();
+        const active=o.i===nextGate;
+        const r=slope.half*q;
+        if(active) {
+          c.setLineDash([.15*q,.28*q]);
+          line(col+'aa',.079*q,-r,0,r,.02*q);
           c.setLineDash([]);
         }
-        for (const side of [-1,1]) {
+        for(const side of [-1,1]) {
           c.save();
           c.translate(side*r,0);
           c.scale(q,q);
-          const sway = reduced.matches ? 0 : .055*Math.sin(side+o.d+time*8);
-          line(pen,.085,-.2,0,.2,0);
-          line(pen,.09,0,0,0,-1.98);
-          if(id==='scope') {
-            line(col,.16,0,0,-.32*side,0,0,-.8,0,-1.75,-.56*side,-1.75);
-            dot(col,0,-1.75,.15);
-          } else if(id==='club') {
-            dot(col,0,-1.33,.5);
-            dot(sheet,0,-1.33,.22);
-          } else {
-            const w=-side*.93;
-            poly(col,0,-1.9,w,-1.8+sway,w,-1.1+sway,0,-1.2);
-            if(id==='ink') {
-              line(pen,.045,0,-1.9,w,-1.83+sway,w,-1.1+sway,0,-1.24);
-              line(pen,.03,.05,.1,-.04,-2.14);
-            }
-            if (id==='press') line(sheet,.1,w*.52,-1.76,w*.38,-1.24);
-            if (id==='survey' && side===1 && o.i===nextGate)
-              plotText(String(o.i+1),sheet,.54,w*.55,-1.47);
-          }
+          const sway = reduced.matches ? 0 : .085*Math.sin(side+o.d+time*8);
+          const w=side*1.35;
+          line('#244d4955',.11,0,0,-.96,.68);
+          line(pen,.096,0,0,side*.025,-.88,side*.09,-2.36);
+          line(pen,.085,-.18,.06,.22,-.016);
+          dot(pen,side*.09,-2.38,.115);
+          sketch(col,.055,w*.05,-2.22,w*.47,-2.33,w,-2.19+sway,w*.91,-1.62,w,-1.19+sway,
+            w*.56,-1.29,w*.09,-1.18);
+          if(active) plotText(String(o.i+1),sheet,o.i<9 ? .83 : .69,w*.52,-1.71);
+          else line(sheet,.086,w*.21,-2.13,w*.2,-1.35);
           c.restore();
         }
       }
       function obstacle(o,q) {
-        const {id,pen,sheet,accent}=look;
         c.scale(q,q);
         c.lineJoin='round';
         if (o.type==='rock') {
           const outline=[-1.22,0,-.98,-.84,-.32,-1.41,.7,-1.18,1.21,-.19,.42,.21,-.72,.22];
-          poly(id==='press'?pen:sheet,...outline);
+          poly('#19393436',-1.6,.38,-.88,-.39,1.27,-.11,.42,.49);
+          poly('#acbdb4',...outline);
+          poly(sheet,-1.15,-.16,-.95,-.83,-.32,-1.41,.7,-1.18,.97,-.52,.25,-.66,-.08,-.43,-.64,-.51);
           line(pen,.095,...outline,outline[0],outline[1]);
           line(pen,.064,-1.22,0,-.38,-.45,.09,-1.08,.42,.21);
           line(pen,.077,-.98,-.84,-.38,-.45,-.66,.21);
-          poly(id==='club'?accent:pen,.12,-.98,.49,.21,1.18,-.21);
-          for(let i=0;i<5;i++)line(id==='press'?sheet:pen,.037,-.66+.18*i,.19,-.4+.16*i,-.19);
+          poly(pen,.12,-.98,.49,.21,1.18,-.21);
+          for(let i=0;i<5;i++)line(pen,.037,-.66+.18*i,.19,-.4+.16*i,-.19);
         } else if(o.type==='log') {
           c.rotate(-.07);
           line(pen,.13,-1.6,-.38,-1.97,-1.02);
           line(pen,.11,.61,-.37,.91,-1.18);
-          poly(sheet,-2.5,-.69,2.5,-.69,2.5,.04,-2.5,.04);
+          poly('#c08a5a',-2.5,-.69,2.5,-.69,2.5,.04,-2.5,.04);
+          line(sheet,.21,-2.5,-.72,-1,-.82,-.4,-.66,1,-.71,2.5,-.69);
           line(pen,.1,-2.5,-.69,2.5,-.69,2.5,.04,-2.5,.04,-2.5,-.69);
-          for(let i=-6;i<7;i++)line(pen,.08,i*.31-.12,-.05,i*.31+.1,-.63);
+          for(let i=-6;i<7;i++)line(pen,.048,i*.31-.16,-.29+Math.sin(i)*.15,i*.31+.11,-.27+Math.sin(i)*.15);
           for(const s of [-1,1]) {
             dot(pen,s*2.46,-.32,.42);
             dot(sheet,s*2.46,-.32,.31);
@@ -1019,7 +1075,8 @@
           for(let i=1;i<=3;i++)line(pen,.05,-o.direction*.73,-i*.25,-o.direction*(1.6+.32*(i%2)),-i*.25);
           c.translate(0,-.52);
           dot(pen,0,0,1);
-          dot(sheet,0,0,.9);
+          dot('#b9d6d3',0,0,.9);
+          dot(sheet,.09,-.13,.77);
           c.rotate(o.a-o.base);
           line(pen,.12,-.72,-.06,-.49,-.51,0,-.72,.25,-.6);
           dot(accent,.57,.3,.16);
@@ -1041,8 +1098,7 @@
         c.save();
         c.translate(X, Y);
         c.scale(scale / 42, scale / 42);
-        const {id,pen,sheet,accent} = look;
-        const suit = id==='press' || id==='club' ? '#ffd60a' : id==='survey' ? '#f97017' : accent;
+        const suit = '#f35c25';
         const hip = 38 - tuck, chest = 65 - tuck;
         const sl = Math.sin(lean), cl = Math.cos(lean);
         // Project the same pose onto the snow and into the camera, including mid-flip.
@@ -1061,7 +1117,7 @@
           const handY = hip + 3 + air * 16 + 6 * a * turn - cross * 31;
           return {
             boot: p(11 * a, 3 + pose * 12, -18 * pose, shadow),
-            tip: p(a * (12 - cross * 45), 9 + pose * 21, 106 - pose * 45, shadow),
+            tip: p(a * (12 - cross * 45), 9 + pose * 21, 61 + pose * 2, shadow),
             tail: p(a * (14 + cross * 26), 1 + pose * 6, -76, shadow),
             knee: p(a * (12 + pose * 8) + turn * 6, 19 + 8 * pose, 9 + pose * 15, shadow),
             shoulder: p(14 * a, chest, 3, shadow),
@@ -1101,8 +1157,9 @@
         c.lineJoin = 'round';
         for (const a of [-1, 1]) {
           const {boot, tip, tail, knee, shoulder, elbow, hand, pole} = limbs(a, false);
-          line(pen,12,...tail,...boot,...tip);
-          line(id==='press'?accent:suit,5,...tail,...p(a*(12+cross*16),2+pose*9,-53));
+          line(pen,11,...tail,...boot,...tip);
+          line('#f4b948',4,...tip,...p(a*(12-cross*45),7+pose*21,54+pose));
+          line(suit,5,...tail,...p(a*(12+cross*16),2+pose*9,-53));
           line(pen,17,...p(8*a,hip,-4),...knee,...boot);
           line(sheet,4,...boot,boot[0],boot[1]-3);
           line(pen,3,...hand,...pole);
@@ -1120,18 +1177,18 @@
         c.scale(1,Math.max(.55,Math.hypot(neck[0]-base[0],neck[1]-base[1])/31));
         line(pen,45,0,-18,0,1);
         line(suit,37,0,-18,0,0);
-        if(id==='ink' || id==='press') {
-          const wave=reduced.matches?0:Math.sin(time*16)*6;
-          line(accent,11,0,-24,-27,-20,-48+wave,3,-61,-wave,-71+wave,16);
-          line(accent,3,-69+wave,13,-77+wave,17);
-        }
-        if(id==='club')line(pen,6,-15,-9,16,-14);
-        if(id==='scope')line(sheet,5,-12,-12,0,-21,12,-12);
+        line('#b83b19',5,-14,-13,-13,-3,-5,2);
+        line('#fed590',4,13,-21,14,-10);
+        line(pen,3,-13,-15,2,-10,14,-14);
+        const wave = reduced.matches ? 0 : Math.sin(time*13)*5;
+        line(pen,14,2,-23,-24,-19,-39+wave,-6,-53,-10,-66+wave,3);
+        line('#ffbc36',9,2,-23,-24,-19,-39+wave,-6,-53,-10,-66+wave,3);
+        line(accent,3,-56,-11,-51,-6);
         dot(pen,0,-38,18);
         dot(suit,0,-38,14);
-        if(id==='ink')dot(pen,1,-50,7);
-        if(id==='press')line(accent,7,-14,-36,12,-40);
-        line(sheet,3,6,-49,10,-44);
+        line(sheet,6,-13,-35,0,-33,13,-36);
+        dot(pen,-3,-52,7);
+        dot('#ffc34b',-3,-52,4.7);
         c.restore();
       }
       const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1141,74 +1198,70 @@
         const kmh = Math.round(speed * 3.6);
         if (!rampFlight && kmh === lastSpeed) return;
         lastSpeed = rampFlight ? -1 : kmh;
-        const ink = look.pen, snow = look.sheet, red = look.accent;
-        const angle = n => (0.8 + 1.4 * n / 100) * Math.PI;
-        gauge.setTransform(3, 0, 0, 3, 150, 150);
-        gauge.clearRect(-50, -50, 100, 100);
-        const arc = (r, from, to, w, color) => {
-          gauge.strokeStyle = color;
-          gauge.lineWidth = w;
-          gauge.beginPath();
-          gauge.arc(0, 0, r, angle(from), angle(to));
-          gauge.stroke();
-        };
-        gauge.fillStyle = ink;
+        const angle = n => (.81 + 1.38*n/100)*Math.PI;
+        gauge.setTransform(3,0,0,3,150,150);
+        gauge.clearRect(-50,-50,100,100);
+        gauge.lineCap='round';
         gauge.beginPath();
-        for (let i = 0; i < 16; i++) {
-          const a = i * Math.PI / 8;
-          gauge.lineTo(Math.cos(a) * 48, Math.sin(a) * 48);
-        }
+        gauge.ellipse(0,0,47,46,-.18,0,Math.PI*2);
+        gauge.fillStyle=sheet;
         gauge.fill();
-        arc(39, 0, 100, 4, '#46687a');
-        gauge.textAlign = 'center';
-        if (rampFlight) {
-          const left = flightTime - (time - takeoff);
-          const color = left < tricks.cross.length ? red : left < tricks.flip.length ? '#ffbd4b' : '#a3ded4';
-          arc(39, 0, 100 * left / flightTime, 6, color);
-          gauge.fillStyle = snow;
-          gauge.font = 'italic 900 33px Arial, sans-serif';
-          gauge.fillText(left.toFixed(1), -1, 7);
-          gauge.fillStyle = color;
-          gauge.font = 'bold 12px Arial, sans-serif';
-          gauge.fillText('AIR', 0, 23);
-          return;
-        }
-        arc(39, 0, Math.min(100, kmh), 4, '#a3ded4');
-        if (kmh > 72) arc(39, 72, Math.min(100, kmh), 4, red);
-        for (let n = 0; n <= 100; n += 5) {
-          const a = angle(n);
-          const mark = n % 20 ? 35 : 32;
+        gauge.lineWidth=2.4;
+        gauge.strokeStyle=pen;
+        gauge.stroke();
+        gauge.beginPath();
+        gauge.arc(.6,-.4,43,0,Math.PI*2);
+        gauge.lineWidth=.85;
+        gauge.stroke();
+        const left=flightTime-(time-takeoff);
+        const value=rampFlight ? 100*left/flightTime : Math.min(100,kmh);
+        gauge.beginPath();
+        gauge.arc(0,0,39.5,angle(0),angle(value));
+        gauge.strokeStyle=rampFlight ? accent : '#71ac94';
+        gauge.lineWidth=4.5;
+        gauge.stroke();
+        for(let n=0;n<=100;n+=5) {
+          const a=angle(n), tick=n%20?35:31;
           gauge.beginPath();
-          gauge.moveTo(mark * Math.cos(a), mark * Math.sin(a));
-          gauge.lineTo(41 * Math.cos(a), 41 * Math.sin(a));
-          gauge.lineWidth = n % 20 ? 1 : 2;
-          gauge.strokeStyle = n >= 75 ? red : snow;
+          gauge.moveTo(tick*Math.cos(a),tick*Math.sin(a));
+          gauge.lineTo(41*Math.cos(a),41*Math.sin(a));
+          gauge.lineWidth=n%20?1:2;
+          gauge.strokeStyle=pen;
           gauge.stroke();
         }
         gauge.save();
-        gauge.rotate(angle(kmh));
-        polygon(gauge, red, 26, 0, 44, -4.5, 44, 4.5);
+        gauge.rotate(angle(value));
+        polygon(gauge,accent,27,0,46,-5,44,0,46,5);
         gauge.restore();
-        gauge.fillStyle = snow;
-        gauge.font = 'italic 900 34px Arial, sans-serif';
-        gauge.fillText(kmh, -1, 8);
-        gauge.fillStyle = snow;
-        gauge.font = 'bold 11px Arial, sans-serif';
-        gauge.fillText('km/h', 0, 23);
+        gauge.fillStyle=pen;
+        gauge.textAlign='center';
+        gauge.font='italic bold 34px Georgia, serif';
+        gauge.fillText(rampFlight?left.toFixed(1):kmh,-1,8);
+        gauge.font='bold 12px Georgia, serif';
+        gauge.fillText(rampFlight?'air':'km/h',0,23);
       }
       function draw() {
         c.drawImage(bg, 0, 0, W, H);
         if (mode === 'run') speedometer();
         terrain();
         route();
-        const visible = course.filter(o => o.d-z < 104 && o.d-z > -camera*.254);
-        for (const o of visible) if (o.type === 'gate') gateMark(o);
+        for(const o of scenery) {
+          if(o.d-z>104) continue;
+          if(o.d-z < -camera*.28) break;
+          const [sx,sy,q]=project(o.a,o.d);
+          if(sx < -6*q || sx > W+6*q || sy>H+6*q) continue;
+          c.save();
+          c.translate(sx,sy);
+          c.globalAlpha=clamp((104-o.d+z)/35,0,1);
+          landmark(o,q);
+          c.restore();
+        }
+
         for (const side of [-1, 1]) {
           const points = [];
           const ink = () => {
             if (points.length < 4) return;
-            if (look.id==='scope') line('#00ff9940', H/125,...points);
-            line(look.pen+'ac', Math.max(1.4,H / (look.id==='press'?205:390)), ...points);
+            line('#244d49ac', Math.max(1.45,H/425), ...points);
           };
           for (const a of tracks) {
             if (a.z < z - camera * 0.27) continue;
@@ -1224,7 +1277,9 @@
         }
         for (const ramp of ramps) kicker(ramp);
         let drewSkier = false;
-        for (const o of visible) {
+        for (const o of course) {
+          if (o.d-z>104) continue;
+          if (o.d-z < -camera*.254) break;
           if (!drewSkier && o.d < z && o.type !== 'finish' && altitude === 0 && time >= recovery) {
             skier();
             drewSkier = true;
@@ -1236,16 +1291,8 @@
           c.translate(X, Y);
           c.globalAlpha = clamp((104 - o.d + z) / 35, 0, 1);
           if (o.type === 'gate') gate(o, q);
-          if (o.radius) obstacle(o, q);
-          if (o.type === 'lodge') lodge(o, q);
-          if (o.type === 'tree') {
-            if (Math.abs(o.a)<8) c.globalAlpha *= clamp(1+(o.d-z)/4,0,1);
-            paintTree(o, q);
-          }
-          if (o.type === 'snow') {
-            c.scale(q * o.size, q * o.size);
-            line(look.pen+'3a',.052,0,0,.24,-.08,.38,.01);
-          }
+          else if (o.radius) obstacle(o, q);
+          else landmark(o,q);
           c.restore();
         }
         if (!drewSkier) skier();
@@ -1255,7 +1302,7 @@
             const age = (time * 2.8 + i * 0.618) % 1;
             const [sx, sy, q] = project(x - v * age * 0.32 + spray * Math.sin(i) * age, z - age * 2.6);
             const size = (1 - age) * Math.max(Math.abs(v), 14 * spray) * q * 0.014;
-            dot(i % 3 ? look.sheet : look.pen+'75', sx + Math.sin(i) * age * q,
+            dot(i % 3 ? sheet : pen+'75', sx + Math.sin(i) * age * q,
               sy - Math.abs(Math.cos(i)) * age * q, size);
           }
         }
@@ -1333,6 +1380,7 @@
         $('#restart').hidden = true;
         tally.className = '';
         $('#name').textContent = slope.name;
+        selector.dataset.number = '0' + (level + 1);
         selector.setAttribute('aria-label', slope.name + ', choose slope');
         $('#score-label').textContent = 'Target';
         count.textContent = slope.need;
@@ -1609,7 +1657,12 @@
           const btn = document.createElement('button');
           const result = document.createElement('span');
           btn.disabled = i > unlocked;
-          btn.textContent = (i + 1) + '. ' + s.name;
+          const mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          const picture = document.createElementNS(mark.namespaceURI,'use');
+          picture.setAttribute('href','#'+s.symbol);
+          mark.setAttribute('aria-hidden','true');
+          mark.append(picture);
+          btn.append(mark, (i + 1) + '. ' + s.name);
           if (stars[i]) {
             const rating = document.createElement('span');
             rating.className = 'rating';
@@ -1725,7 +1778,6 @@
         draw();
         if (mode === 'run') frameId = requestAnimationFrame(frame);
       }
-      chooseLook(lookIndex);
       ready(0);
     </script>
   </body>

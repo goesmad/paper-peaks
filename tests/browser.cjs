@@ -401,24 +401,20 @@ async function airControl() {
   })`);
   assert.deepEqual(bonuses,Array(3).fill([0,100,true,100,0]));
 }
-async function looksAndStars() {
+async function mapsAndStars() {
   await view(390,844,true,2);
-  await js('ready(0)');
-  for (const style of ['survey','scope','press','club','ink']) {
-    if (style!=='survey') await tap('#next');
-    assert.equal(await js('look.id'),style);
-    await inspect(style+'-ready');
+  for (const [level,landmark] of ['jetty','fir','crag','bridge','church'].entries()) {
+    await js('ready('+level+')');
+    assert.equal(await js("scenery.some(o=>o.type==='"+landmark+"' && o.d<50)"),true);
+    assert.equal(await js("hazards.every(o=>!scenery.includes(o))"),true);
+    await inspect('map-'+level+'-ready');
     await js('start();advance(0.35);target=3;advance(.15);draw()');
-    await inspect(style+'-run');
+    await inspect('map-'+level+'-run');
     assert.equal(await js("project(0,z+40)[1]<H*.3 && project(0,z)[1]>H*.68"),true,'High camera shows the approach');
-    await js("start();while(z<21 && !rampFlight) step(1/120);jump('flip');jump('cross');for(let i=0;i<48;i++){step(1/30);draw()}");
-    assert.equal(await js("landedTricks===2 && !crashes && z>40"),true);
-    await js('ready(0)');
+    await js('for(z=0;z<finish;z+=12) {x=5*Math.sin(z);draw()}');
   }
-  await tap('#next');
-  assert.equal(await js('look.id'),'survey');
-  await tap('#previous');
-  assert.equal(await js('look.id'),'ink');
+  await js("ready(0);start();while(z<21 && !rampFlight) step(1/120);jump('flip');jump('cross');for(let i=0;i<48;i++){step(1/30);draw()}");
+  assert.equal(await js("landedTricks===2 && !crashes && z>40"),true);
   const ratings=await js(`[[1,8,1],[0,9,1],[0,10,0],[0,10,1],[2,10,2]].map(([falls,g,tricks])=>{
     start();
     crashes=falls;score=g;landedTricks=tricks;points=2600;time=18.41;
@@ -466,7 +462,7 @@ async function threeStarRuns() {
 async function realTime() {
   await view(320,568,true,2);
   await loadPage(true);
-  assert.equal(await js("look.id==='ink' && stars.every(n=>n===3)"),true,'Remember the selected look and best ratings');
+  assert.equal(await js("stars.every(n=>n===3)"),true,'Remember the best ratings');
   await tap('#course');
   await tap('#goal button:nth-child(5)');
   await inspect('narrow');
@@ -556,13 +552,13 @@ async function test() {
   await interruptCombo();
   await rampRoutes();
   await airControl();
-  await looksAndStars();
+  await mapsAndStars();
   await threeStarRuns();
   await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
   await realTime();
   await desktop();
   assert.deepEqual(errors,[]);
-  console.log('Passed five looks, overhead camera, stars, touch, HUD, air steering, jump scoring, collisions, progression, 72 combo timings, focus loss, reload and desktop controls');
+  console.log('Passed five maps, overhead camera, stars, touch, HUD, air steering, jump scoring, collisions, progression, 72 combo timings, focus loss, reload and desktop controls');
 }
 const timer=setTimeout(()=>{ chrome.kill(); process.exit(1); },60000);
 test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
