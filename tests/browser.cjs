@@ -71,7 +71,7 @@ async function touch(type,...points) {
 }
 async function tap(selector) {
   const point=await js(`(()=>{
-    const r=$('${selector}').getBoundingClientRect();
+    const r=document.querySelector('${selector}').getBoundingClientRect();
     return [r.x+r.width/2,r.y+r.height/2];
   })()`);
   await touch('Start',point);
@@ -516,6 +516,31 @@ async function desktop() {
     await new Promise(ok=>setTimeout(ok,35));
   assert.deepEqual(await js('[mode,landedTricks,crashes,z>44]'),['run',2,0,true]);
 }
+async function knifeEdgeGallery() {
+  const gallery = require('node:url').pathToFileURL(resolve('concepts/knife-edge.html')).href;
+  const scores = await js('JSON.stringify(localStorage)');
+  await view(390,844,true);
+  await send('Page.navigate',{url:gallery});
+  for(let i=0;i<80 && !(await js("document.links.length===8 && document.readyState==='complete'"));i++)
+    await new Promise(ok=>setTimeout(ok,35));
+  assert.equal(await js("document.links.length"),8);
+  await tap('a');
+  for(let n=1;n<=8;n++){
+    for(let i=0;i<80;i++){
+      if(await js("typeof study!=='undefined' && study==="+n+" && typeof level!=='undefined' && level===2 && typeof mode!=='undefined' && mode==='ready'")) break;
+      await new Promise(ok=>setTimeout(ok,35));
+    }
+    assert.deepEqual(await js('[study,level,mode]'),[n,2,'ready']);
+    await inspect();
+    await js(`start();while(z<21 && !rampFlight) step(1/120);
+      jump('flip');jump('cross');
+      for(let i=0;i<47;i++){step(1/30);if(i%6===0)draw()}`);
+    assert.deepEqual(await js('[mode,landedTricks]'),['run',2]);
+    await js("z=finish;finishRun();draw()");
+    assert.equal(await js('JSON.stringify(localStorage)'),scores);
+    if(n<8) await tap(n%2 ? '#course' : '#go');
+  }
+}
 async function test() {
   const {targetId} = await send('Target.createTarget',{url:'about:blank'});
   sessionId = (await send('Target.attachToTarget',{targetId,flatten:true})).sessionId;
@@ -557,8 +582,9 @@ async function test() {
   await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
   await realTime();
   await desktop();
+  await knifeEdgeGallery();
   assert.deepEqual(errors,[]);
-  console.log('Passed five maps, overhead camera, stars, touch, HUD, air steering, jump scoring, collisions, progression, 72 combo timings, focus loss, reload and desktop controls');
+  console.log('Passed five maps, overhead camera, stars, touch, HUD, air steering, jump scoring, collisions, progression, 72 combo timings, focus loss, reload, desktop controls and eight Knife Edge previews');
 }
 const timer=setTimeout(()=>{ chrome.kill(); process.exit(1); },60000);
 test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{

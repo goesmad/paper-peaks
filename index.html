@@ -465,7 +465,7 @@
         c.fill();
       }
       const look = { sheet:'#fff9e9', pen:'#193934', accent:'#df4425', blue:'#18688d' };
-      const {pen, sheet, accent, blue} = look;
+      let {pen, sheet, accent, blue} = look;
       for (const key of ['sheet','pen','accent']) $('main').style.setProperty('--' + key, look[key]);
       const pitch = 0.79;
       const upright = Math.sqrt(1 - pitch * pitch);
@@ -559,6 +559,8 @@
       let airPoints, landedTricks;
       let queuedJump = false;
       const progressKey = 'paperpeaks.freestyle.';
+      const study = Number(new URLSearchParams(location.search).get('knife'));
+      const preview = Number.isInteger(study) && study >= 1 && study <= 8;
       const previousTargets = [6, 10, 16, 12, 18];
       const lowObjects = {
         rock: { radius: 1.38, height: 1, crash: 'Hit a rock' },
@@ -572,7 +574,7 @@
       // Older records for the last three runs used shorter courses.
       const timeKey = i => progressKey + (i < 2 ? 'time.' : 'time2.') + i;
       try {
-        slopes.forEach((s, i) => {
+        if (!preview) slopes.forEach((s, i) => {
           const legacy = Number(localStorage.getItem('paperpeaks.' + i));
           const race = Number(localStorage.getItem('paperpeaks.race2.' + i));
           highScores[i] = Number(localStorage.getItem(progressKey + 'points.' + i)) || 0;
@@ -1098,7 +1100,7 @@
         c.save();
         c.translate(X, Y);
         c.scale(scale / 42, scale / 42);
-        const suit = '#f35c25';
+        const suit = look.suit || '#f35c25';
         const hip = 38 - tuck, chest = 65 - tuck;
         const sl = Math.sin(lean), cl = Math.cos(lean);
         // Project the same pose onto the snow and into the camera, including mid-flip.
@@ -1182,7 +1184,7 @@
         line(pen,3,-13,-15,2,-10,14,-14);
         const wave = reduced.matches ? 0 : Math.sin(time*13)*5;
         line(pen,14,2,-23,-24,-19,-39+wave,-6,-53,-10,-66+wave,3);
-        line('#ffbc36',9,2,-23,-24,-19,-39+wave,-6,-53,-10,-66+wave,3);
+        line(look.scarf || '#ffbc36',9,2,-23,-24,-19,-39+wave,-6,-53,-10,-66+wave,3);
         line(accent,3,-56,-11,-51,-6);
         dot(pen,0,-38,18);
         dot(suit,0,-38,14);
@@ -1261,7 +1263,7 @@
           const points = [];
           const ink = () => {
             if (points.length < 4) return;
-            line('#244d49ac', Math.max(1.45,H/425), ...points);
+            line(look.tracks || '#244d49ac', Math.max(1.45,H/425), ...points);
           };
           for (const a of tracks) {
             if (a.z < z - camera * 0.27) continue;
@@ -1559,7 +1561,7 @@
         if (record) records[level] = time;
         if (cleared) best[level] = Math.max(best[level], score);
         highScores[level] = Math.max(highScores[level], points);
-        try {
+        if (!preview) try {
           localStorage.setItem(progressKey + level, best[level]);
           localStorage.setItem(progressKey + 'points.' + level, highScores[level]);
           localStorage.setItem(progressKey + 'stars.' + level, stars[level]);
@@ -1575,7 +1577,8 @@
         if (perfect) summary += '\n' + time.toFixed(2) + ' s' +
           (record ? ' · Fastest run' : ' · Best ' + records[level].toFixed(2) + ' s');
         summary += '\nBest score ' + highScores[level].toLocaleString('en-US');
-        if (!cleared) show(title, summary, 'Try again', start);
+        if (preview) show(title, summary, 'Next drawing', selector.onclick, 'Replay');
+        else if (!cleared) show(title, summary, 'Try again', start);
         else show(title, summary, last ? 'Sun Bowl' : slopes[level + 1].name,
           () => ready(last ? 0 : level + 1), 'Replay');
       }
@@ -1778,7 +1781,12 @@
         draw();
         if (mode === 'run') frameId = requestAnimationFrame(frame);
       }
-      ready(0);
+      if (preview) {
+        const drawings = document.createElement('script');
+        drawings.src = 'concepts/knife-edge.js';
+        drawings.onerror = () => location.replace(location.pathname);
+        document.head.append(drawings);
+      } else ready(0);
     </script>
   </body>
 </html>

@@ -43,6 +43,10 @@ Tap the slope name to choose a run and see your best rating. Earn at least one s
 | Twin Pass | 505 m | 14 of 15 | 5 | Pick a side at the forks and watch for rolling snowballs |
 | Last Light | 704 m | 20 of 22 | 6 | Link quick jumps through tight slalom turns |
 
+## Knife Edge previews
+
+Open the [eight drawings of Knife Edge](concepts/knife-edge.html) and tap one to ski. Tap the drawing’s name before a run to try the next one. Use the browser’s Back button to return to the gallery. These previews start on slope 3 and leave your saved results alone. Keep the `concepts` folder next to `index.html` for the previews. The regular game still runs from `index.html` alone.
+
 ## Project files
 
 1. See [Sun Bowl in play](gameplay.jpg), the [slope picker](concepts/slopes.jpg) and the [Field Notes drawings](concepts/mobile-art.md).
