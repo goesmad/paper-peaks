@@ -1,10 +1,10 @@
 # PaperPeaks
 
-Open [index.html](index.html) in a current phone or desktop browser. The game fills the window and runs offline. The artwork, courses and controls are all in that file.
+[Play PaperPeaks](https://goesmad.cc/paper-peaks/) on a phone or desktop. For offline play, open [index.html](index.html). The game, drawings and sounds all fit in that file.
 
-![Five downhill maps from the lakeshore at Sun Bowl to the village at Last Light.](concepts/field-notes.jpg)
+![Five downhill maps from the opening pass at Sun Bowl to the village at Last Light.](concepts/field-notes.jpg)
 
-Follow the red trail through the numbered flags. It splits at forks and runs over jumps. The marks on the brown contour lines show elevation in metres.
+Follow the red trail through the numbered flags. It splits at forks and runs over jumps. The numbers along the contour lines show elevation in metres.
 
 ## Ski with one thumb
 
@@ -12,7 +12,7 @@ Follow the red trail through the numbered flags. It splits at forks and runs ove
 2. Swipe up to jump rocks, logs and rolling snowballs. Line up the turn before takeoff. You can make small corrections in the air. Steer around trees marked with a red band.
 3. Ski onto a striped ramp to take off. Swipe up for a flip or down to cross your skis. The dial counts down the seconds until you land.
 4. Swipe up and back down just after takeoff to link both tricks. If the second trick would run past touchdown, the skier skips it and keeps the first.
-5. Tap pause to take a break or restart. Switching tabs or rotating the phone pauses the run, even mid-flip. Tap or drag anywhere on the slope to pick up where you left off.
+5. Pause to restart, change slopes or turn on the gate and landing sounds. Sound starts off. Switching tabs or rotating the phone pauses the run, even mid-flip. Tap or drag on the slope to resume.
 
 On a computer, press Space to start. Steer with Left and Right, A and D, or a mouse drag. Space or Up jumps on the snow and flips off a ramp. Down crosses your skis. Press P or Escape to pause and resume. Press R to restart.
 
@@ -33,7 +33,7 @@ On a computer, press Space to start. Steer with Left and Right, A and D, or a mo
 
 ## Slopes
 
-Tap the slope name to choose a run and see your best rating. Earn at least one star to unlock the next slope. For a personal best time, clear every gate without falling. The browser keeps previous unlocks and saves your best results locally when storage is available.
+Tap the slope name to see your progress toward 15 stars. Earn at least one star to unlock the next slope. For a personal best time, clear every gate without falling. The browser saves your best results locally and opens the newest unlocked slope until you clear all five.
 
 | Slope | Distance | Gates needed | Ramps | Line |
 | --- | ---: | ---: | ---: | --- |
@@ -49,6 +49,6 @@ Open the [eight drawings of Knife Edge](concepts/knife-edge.html) and tap one to
 
 ## Project files
 
-1. See [Sun Bowl in play](gameplay.jpg), the [slope picker](concepts/slopes.jpg) and the [Field Notes drawings](concepts/mobile-art.md).
-2. The [original demo clip](preview.mp4) shows the first version. The [hosted demo](https://goesmad.cc/paper-peaks/) is maintained separately.
+1. See [Knife Edge in play](gameplay.jpg), the [slope picker](concepts/slopes.jpg) and the [map drawings](concepts/mobile-art.md).
+2. The [website preview](preview.mp4) shows a run through Knife Edge without the controls or score.
 3. Run `node tests/browser.cjs` from the project folder with Node.js 24 and Chrome installed. Set `CHROME` to the browser executable if needed. The test uses an isolated profile in `.chrome-test`. It checks all five maps, phone layouts, touch, mouse and keyboard input, air steering, 72 trick timings, switching tabs mid-combo, falls, rotation, replay, saved records and three-star runs on every slope.

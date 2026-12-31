@@ -2,9 +2,9 @@
 
 ## Field Notes
 
-The [five maps](field-notes.jpg) share the same ink, lettering and numbered flags. Each course has its own landmarks. The [slope picker](slopes.jpg) uses small drawings of those places.
+The [five maps](field-notes.jpg) take their grey ridges and fine contour lines from the original Knife Edge drawing. Each course has its own landmarks. The [slope picker](slopes.jpg) uses small drawings of those places.
 
-1. **Sun Bowl** follows the edge of a lake past jetties, little boats and wooded islands.
+1. **Sun Bowl** starts between rock faces. After the second gate the pass opens onto a lake with little boats and wooded islands.
 2. **Pine Run** cuts through thick firs with clearings around the cabins.
 3. **Knife Edge** runs between grey ridges. Closely spaced contours and hatched rock faces mark the steep sides.
 4. **Twin Pass** splits beside two channels with wooden bridges.

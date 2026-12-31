@@ -49,6 +49,8 @@ async function inspect(file) {
         problems.push('off-center results');
     }
     if (document.documentElement.scrollWidth > innerWidth) problems.push('overflow');
+    if (mode==='paused' && $('#break').getBoundingClientRect().top < $('#resume').getBoundingClientRect().bottom)
+      problems.push('pause controls overlap');
     const side = Math.max(0, (innerWidth - innerHeight * 9/16)/2);
     for (const el of document.querySelectorAll('button, #score, #bank, #dial, #result, h2, #hint, #stars, #final-points')) {
       const r=el.getBoundingClientRect();
@@ -114,6 +116,14 @@ async function mobileControls() {
   await tap('#pause');
   assert.equal(await js("mode"),'paused');
   await inspect('pause');
+  const saved=await js('[time,z,x]');
+  await tap('#sound');
+  assert.equal(await js("soundOn && audio.state==='running'"),true);
+  await tap('#sound');
+  await tap('#maps');
+  assert.equal(await js("mode"),'choose');
+  await tap('#go');
+  assert.deepEqual(await js('[mode,time,z,x]'),['paused',...saved]);
   await tap('#pause');
   await touch('Start',[180,670]);
   await touch('Move',[140,670]);
@@ -403,10 +413,12 @@ async function airControl() {
 }
 async function mapsAndStars() {
   await view(390,844,true,2);
-  for (const [level,landmark] of ['jetty','fir','crag','bridge','church'].entries()) {
+  for (const [level,landmark] of ['crag','fir','crag','bridge','church'].entries()) {
     await js('ready('+level+')');
     assert.equal(await js("scenery.some(o=>o.type==='"+landmark+"' && o.d<50)"),true);
     assert.equal(await js("hazards.every(o=>!scenery.includes(o))"),true);
+    assert.equal(await js("scenery.some(o=>o.type==='crag')"),true);
+    if(level===0) assert.equal(await js("scenery.some(o=>o.type==='jetty' && o.d>70)"),true);
     await inspect('map-'+level+'-ready');
     await js('start();advance(0.35);target=3;advance(.15);draw()');
     await inspect('map-'+level+'-run');
@@ -458,6 +470,7 @@ async function threeStarRuns() {
     return [mode,score,crashes,landedTricks,document.querySelectorAll('#stars .won').length];
   })`);
   assert.deepEqual(runs,[10,14,20,15,22].map(n=>['end',n,0,2,3]));
+  assert.equal(await js("starTotal()===15 && $('h2').textContent==='All 15 stars!'"),true);
 }
 async function realTime() {
   await view(320,568,true,2);
